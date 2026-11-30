@@ -40,3 +40,20 @@
 .pos-quick-qty label{font-size:11px;min-width:0}
 .pos-quick-qty input{padding:7px 5px;font-size:13px}
 .pos-quick-qty button{padding:8px 9px;font-size:12px}
+
+/* Acceso persistente a conexiones y catálogo visual de caja */
+.header-connect{background:#f3c94d;border-color:#f3c94d;color:#102b50;white-space:nowrap;padding:9px 12px;font-size:13px}
+.pos-catalog{grid-template-columns:repeat(auto-fill,minmax(138px,1fr));align-items:stretch}
+.pos-product-card{min-width:0;overflow:hidden}
+.pos-product-image{width:100%;min-width:0;cursor:pointer}
+.pos-product-image:focus-visible,.header-connect:focus-visible{outline:3px solid #f3c94d;outline-offset:2px}
+.pos-product-photo{height:clamp(112px,28vw,160px);aspect-ratio:1.15/1}
+.pos-product-photo img{object-fit:contain;background:#fff}
+.pos-quick-qty input{width:100%;min-width:0}
+@media(max-width:600px){
+ header{flex-wrap:wrap}
+ .header-connect{order:3;width:100%}
+ .pos-catalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .pos-product-card{padding:7px}
+ .pos-product-photo{height:clamp(105px,31vw,145px)}
+}
