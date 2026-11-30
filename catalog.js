@@ -53,6 +53,15 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
   }
   const reader = new BrowserMultiFormatReader(undefined, { delayBetweenScanAttempts: 220 });
   let controls = null;
+  const stopScanner = () => {
+    try { controls?.stop(); } catch {}
+    try { video.pause(); } catch {}
+    const stream = video.srcObject;
+    if (stream && typeof stream.getTracks === 'function') {
+      for (const track of stream.getTracks()) { try { track.stop(); } catch {} }
+    }
+    video.srcObject = null;
+  };
   try {
     video.setAttribute('playsinline', '');
     video.muted = true;
@@ -63,17 +72,16 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
       (result, error) => {
         if (result) {
           onCode(result.getText(), result.getBarcodeFormat());
-          controls?.stop();
+          stopScanner();
         } else if (error && !['NotFoundException','ChecksumException','FormatException'].includes(error.name)) {
           onError(error);
         }
       }
     );
     await video.play().catch(() => {});
-    return () => { try { controls?.stop(); } catch {} try { reader.reset(); } catch {} };
+    return stopScanner;
   } catch (error) {
-    try { controls?.stop(); } catch {}
-    try { reader.reset(); } catch {}
+    stopScanner();
     const message = error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError'
       ? 'Permiso de cámara denegado. En Android activa Cámara en Ajustes > Aplicaciones > COMERCIANTE > Permisos.'
       : error?.name === 'NotFoundException' || error?.name === 'NotFoundError'
