@@ -83,7 +83,7 @@ $('completeSale').onclick=async()=>{
   for(const line of cart){const p=products.find(x=>x.sku===line.sku);if(!p||line.qty>Number(p.stock))throw new Error('Stock insuficiente para '+(p?.name||line.sku));if(p.perishable)assertPerishableSaleAllowed(p,line.qty,today());}
   const customer=$('posCustomer').value.trim(),warranty=$('posWarranty').value.trim();
   const invoice=saleCart(book,{date,lines:cart.map(x=>({sku:x.sku,qty:x.qty,unitPrice:x.price})),received:tender,method,customer,warranty});
-  for(const line of cart){const p=products.find(x=>x.sku===line.sku);if(p.perishable&&p.expiryLots?.length)consumeExpiryLots(p,line.qty,today());p.stock=book.products[line.sku].qty;await saveProductLocal(p);}
+  for(const line of cart){const p=products.find(x=>x.sku===line.sku);if(p.perishable)consumeExpiryLots(p,line.qty,today());p.stock=book.products[line.sku].qty;await saveProductLocal(p);}
   saveBook();renderDashboard();renderPosCatalog();
   const receiptId=invoice.id,change=invoice.change;
   $('receiptPrint').innerHTML=`<div class="receiptinner"><h2>COMERCIANTE</h2><p>COMPROBANTE DE VENTA</p><p>Fecha: ${esc(date)}<br>Factura: ${esc(receiptId)}<br>Cliente: ${esc(customer||'Consumidor final')}</p><hr>${cart.map(x=>{const p=products.find(v=>v.sku===x.sku);return `<p>${esc(p?.name||x.sku)}<br>${x.qty} × ${money(x.price)} = <b>${money(x.qty*x.price)}</b></p>`}).join('')}<hr><h3>TOTAL: ${money(total)}</h3><p>Forma de cobro: ${esc(method)}<br>Recibido: ${money(invoice.tender/100)}<br>Aplicado: ${money(invoice.received/100)}<br>${method==='Efectivo'?'Cambio: '+money(change/100):'Saldo pendiente: '+money(invoice.balance/100)}</p>${warranty?'<p>Garantía: '+esc(warranty)+'</p>':''}<p>Gracias por su compra.</p></div>`;
