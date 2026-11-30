@@ -1,5 +1,12 @@
 // Catálogo de productos local-first. La imagen se conserva como Blob/DataURL en la base local.
 import { BrowserMultiFormatReader } from '@zxing/browser';
+import { BarcodeFormat, DecodeHintType } from '@zxing/library';
+
+const scanHints = new Map([
+  [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.QR_CODE, BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A, BarcodeFormat.UPC_E, BarcodeFormat.CODE_128, BarcodeFormat.CODE_39, BarcodeFormat.ITF, BarcodeFormat.CODABAR, BarcodeFormat.DATA_MATRIX, BarcodeFormat.PDF_417, BarcodeFormat.AZTEC]],
+  [DecodeHintType.TRY_HARDER, true]
+]);
+const makeReader = () => new BrowserMultiFormatReader(scanHints, { delayBetweenScanAttempts: 140 });
 const clean = (v) => String(v ?? '').trim();
 
 export function createProduct({ id, name, sku = '', barcode = '', qrValue = '', image = null, description = '', category = '', unit = 'unidad', cost = 0, price = 0, stock = 0, minStock = 0, perishable = false, expiryLots = [] }) {
@@ -51,7 +58,7 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
   if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
     throw new Error('La cámara requiere el APK actualizado con permiso CAMERA. Comprueba que la aplicación esté instalada desde una compilación reciente.');
   }
-  const reader = new BrowserMultiFormatReader(undefined, { delayBetweenScanAttempts: 220 });
+  const reader = makeReader();
   let controls = null;
   const stopScanner = () => {
     try { controls?.stop(); } catch {}
@@ -67,7 +74,7 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
     video.muted = true;
     video.autoplay = true;
     controls = await reader.decodeFromConstraints(
-      { audio: false, video: { facingMode: { ideal: 'environment' } } },
+      { audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } },
       video,
       (result, error) => {
         if (result) {
@@ -96,7 +103,7 @@ export async function decodeImageFile(file) {
   if (!file || !/^image\//.test(file.type)) throw new Error('Selecciona una fotografía JPG, PNG o WEBP.');
   const url = URL.createObjectURL(file);
   try {
-    const reader = new BrowserMultiFormatReader();
+    const reader = makeReader();
     const result = await reader.decodeFromImageUrl(url);
     const value = result?.getText?.();
     if (!value) throw new Error('No se detectó ningún QR o código de barras. Acerca el código y vuelve a intentarlo.');
