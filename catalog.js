@@ -91,6 +91,24 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
   }
 }
 
+// Lector de códigos desde una fotografía: alternativa cuando Android WebView bloquea getUserMedia.
+export async function decodeImageFile(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Selecciona una fotografía JPG, PNG o WEBP.');
+  const url = URL.createObjectURL(file);
+  try {
+    const reader = new BrowserMultiFormatReader();
+    const result = await reader.decodeFromImageUrl(url);
+    const value = result?.getText?.();
+    if (!value) throw new Error('No se detectó ningún QR o código de barras. Acerca el código y vuelve a intentarlo.');
+    return value;
+  } catch (error) {
+    if (error?.message?.includes('No se detectó')) throw error;
+    throw new Error('No se pudo leer la imagen. Prueba con más luz, enfoque el código completo o introdúcelo manualmente.');
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function expiryStatus(product, today = new Date().toISOString().slice(0,10), warningDays = 30) {
   const day = 86400000, now = Date.parse(today + 'T00:00:00Z');
   const lots = (product.expiryLots || []).filter(l => Number(l.qty) > 0).map(l => {
