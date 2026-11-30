@@ -98,7 +98,32 @@ function renderInvoices(){const q=$('invoiceSearch').value.trim().toLowerCase();
 function printInvoice(id){const invoice=(book.invoices||[]).find(x=>x.id===id);if(!invoice)return alert('No se encontró la factura.');view('sales');const lines=(invoice.lines||[]).map(x=>{const p=products.find(v=>v.sku===x.sku);return `<p>${esc(x.name||p?.name||x.sku)}<br>${x.qty} × ${money(x.unitPrice/100)} = <b>${money(x.lineTotal/100)}</b></p>`;}).join('');$('receiptPrint').innerHTML=`<div class="receiptinner"><h2>COMERCIANTE</h2><p>FACTURA / COMPROBANTE DE VENTA</p><p>Fecha: ${esc(invoice.date)}<br>Factura: ${esc(invoice.id)}<br>Cliente: ${esc(invoice.customer||'Consumidor final')}</p><hr>${lines}<hr><h3>TOTAL: ${money(invoice.total/100)}</h3><p>Forma de cobro: ${esc(invoice.method)}<br>Recibido: ${money(invoice.tender/100)}<br>Aplicado: ${money(invoice.received/100)}<br>${invoice.method==='Efectivo'?'Cambio: '+money(invoice.change/100):'Saldo pendiente: '+money(invoice.balance/100)}</p>${invoice.warranty?'<p>Garantía: '+esc(invoice.warranty)+'</p>':''}<p>Gracias por su compra.</p></div>`;window.print();}
 $('invoiceSearch').addEventListener('input',renderInvoices);
 function renderRecent(){ $('recentSales').innerHTML=book.sales.slice(-8).reverse().map(s=>{const p=products.find(x=>x.sku===s.sku);return `<p>${esc(p?.name||s.sku)} · ${s.qty} · ${money(s.total/100)} · ${esc(s.date)}</p>`}).join('')||'<p class="muted">Todavía no hay ventas.</p>'; }
-$('reportDate').value=today();$('runReport').onclick=()=>{try{const r=dailyIPV(book,$('reportDate').value,Number($('openingCash').value),Number($('countedCash').value));const vals=[['Ventas',r.sales],['Cobros del día',r.collections],['Ventas a crédito',r.creditSales],['Costo de ventas',r.costOfSales],['Utilidad bruta',r.grossProfit],['Compras',r.purchases],['Gastos',r.expenses],['Efectivo esperado',r.expectedCash],['Efectivo contado',r.countedCash],['Diferencia',r.difference]];$('reportResult').innerHTML=vals.map(([k,v])=>`<article class="metric"><small>${k}</small><strong>${money(v)}</strong></article>`).join('')+`<article class="metric"><small>Estado de caja</small><strong>${r.cashStatus}</strong></article>`;const tb=trialBalance(book);$('trialBalance').innerHTML=`Debe: ${money(tb.totalDebit)} · Haber: ${money(tb.totalCredit)} · Diferencia: ${money(tb.difference)} · ${tb.balanced?'Balanceado':'REVISAR'}`;saveDailyClosing(book,{date:r.date,openingCash:Number($('openingCash').value),countedCash:Number($('countedCash').value)});saveBook();}catch(e){alert(e.message)}};
+
+function renderLedger(){
+ const selector=$('ledgerAccount'), chosen=selector.value, query=$('ledgerSearch').value.trim().toLowerCase();
+ const tb=trialBalance(book), names=Object.keys(tb.accounts).sort((x,y)=>x.localeCompare(y,'es'));
+ const prior=chosen;selector.innerHTML='<option value="">Todas las cuentas</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');selector.value=names.includes(prior)?prior:'';
+ const account=selector.value;
+ const entries=[];
+ for(const j of book.journal||[])for(const line of j.lines||[]){
+  if(account&&line.account!==account)continue;
+  if(query&&!String(j.date+' '+j.doc+' '+line.account).toLowerCase().includes(query))continue;
+  entries.push({date:j.date,doc:j.doc,account:line.account,debit:line.debit||0,credit:line.credit||0});
+ }
+ entries.sort((x,y)=>String(x.date).localeCompare(String(y.date))||String(x.doc).localeCompare(String(y.doc)));
+ let running=0;
+ const rows=entries.map(x=>{running+=x.debit-x.credit;const bal=Math.abs(running)/100,side=running>0?'Deudor':running<0?'Acreedor':'Saldado';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.doc)+'</td><td>'+esc(x.account)+'</td><td class="num">'+(x.debit?money(x.debit/100):'—')+'</td><td class="num">'+(x.credit?money(x.credit/100):'—')+'</td><td class="num"><b>'+money(bal)+'</b><small class="balance-side">'+side+'</small></td></tr>';}).join('');
+ $('ledgerRows').innerHTML=rows;
+ $('ledgerEmpty').hidden=entries.length>0;
+ $('ledgerTitle').textContent=account?'Cuenta: '+account:'Movimientos de todas las cuentas';
+ $('ledgerCount').textContent=entries.length+' movimientos';
+ const deb=entries.reduce((n,x)=>n+x.debit,0),cred=entries.reduce((n,x)=>n+x.credit,0);
+ $('ledgerSummary').innerHTML=[['Movimientos',entries.length],['Total Debe',money(deb/100)],['Total Haber',money(cred/100)],['Saldo acumulado',money(Math.abs(running)/100)+' '+(running>0?'Deudor':running<0?'Acreedor':'')]].map(([k,v])=>'<article class="metric"><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
+ $('ledgerFoot').innerHTML='<tr><th colspan="3">Totales del filtro</th><th class="num">'+money(deb/100)+'</th><th class="num">'+money(cred/100)+'</th><th class="num">'+money(Math.abs(running)/100)+'</th></tr>';
+}
+$('ledgerAccount').addEventListener('change',renderLedger);
+$('ledgerSearch').addEventListener('input',renderLedger);
+\n$('reportDate').value=today();$('runReport').onclick=()=>{try{const r=dailyIPV(book,$('reportDate').value,Number($('openingCash').value),Number($('countedCash').value));const vals=[['Ventas',r.sales],['Cobros del día',r.collections],['Ventas a crédito',r.creditSales],['Costo de ventas',r.costOfSales],['Utilidad bruta',r.grossProfit],['Compras',r.purchases],['Gastos',r.expenses],['Efectivo esperado',r.expectedCash],['Efectivo contado',r.countedCash],['Diferencia',r.difference]];$('reportResult').innerHTML=vals.map(([k,v])=>`<article class="metric"><small>${k}</small><strong>${money(v)}</strong></article>`).join('')+`<article class="metric"><small>Estado de caja</small><strong>${r.cashStatus}</strong></article>`;const tb=trialBalance(book);$('trialBalance').innerHTML=`Debe: ${money(tb.totalDebit)} · Haber: ${money(tb.totalCredit)} · Diferencia: ${money(tb.difference)} · ${tb.balanced?'Balanceado':'REVISAR'}`;saveDailyClosing(book,{date:r.date,openingCash:Number($('openingCash').value),countedCash:Number($('countedCash').value)});saveBook();}catch(e){alert(e.message)}};
 function createBackupFile(){const payload={app:'COMERCIANTE',version:'0.3.5',exportedAt:new Date().toISOString(),products,book,costSheets};return new File([JSON.stringify(payload,null,2)],`COMERCIANTE-respaldo-${today()}.json`,{type:'application/json'});}
 function downloadBackup(file){const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('exportBackup').onclick=()=>downloadBackup(createBackupFile());
