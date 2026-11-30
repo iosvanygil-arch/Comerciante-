@@ -1,6 +1,7 @@
 // Catálogo de productos local-first. La imagen se conserva como Blob/DataURL en la base local.
 import { BrowserMultiFormatReader } from '@zxing/browser';
-import zxingLibrary from '@zxing/library';
+import * as zxingModule from '@zxing/library';
+const zxingLibrary = zxingModule.default ?? zxingModule;
 const { BarcodeFormat, DecodeHintType } = zxingLibrary;
 
 const scanHints = new Map([
