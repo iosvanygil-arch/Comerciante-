@@ -67,6 +67,11 @@ test('bloquea venta de perecederos sin lote vigente o con solo stock sin fecha',
 });
 
 
+test('bloquea en la validación previa los perecederos sin ningún lote registrado',()=>{
+ const p=createProduct({id:'p6',name:'Yogur sin lote',stock:4,perishable:true});
+ assert.throws(()=>assertPerishableSaleAllowed(p,1,'2026-11-28'),/Se bloqueó la venta/);
+});
+
 test('bloquea antes de registrar la venta si los lotes vigentes no cubren la cantidad',()=>{
  const p=createProduct({id:'p5',name:'Leche',stock:5,perishable:true,expiryLots:[
   {batch:'Vencido',expiry:'2026-11-01',qty:2},{batch:'Vigente',expiry:'2026-12-20',qty:1}
