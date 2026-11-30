@@ -24,3 +24,6 @@
 .pos-product strong{font-size:14px;color:#145ba0}
 .pos-product small{font-size:11px;color:#718197}
 @media(max-width:420px){.pos-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.pos-searchbar{grid-template-columns:1fr}.pos-searchbar button{width:100%}.pos-catalog-tools{align-items:stretch;flex-direction:column}.pos-catalog-tools select{max-width:none}}
+
+/* Centro de conexiones */
+.connection-card{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-bottom:1px solid #e3eaf2}.connection-card:last-child{border-bottom:0}.connection-card>div{min-width:0}.connection-card p{margin:6px 0;color:#718197;font-size:13px}.connection-state{font-size:12px;font-weight:700}.connection-state.ready{color:#26734a}.connection-state.pending{color:#936300}.connection-card button{flex-shrink:0}@media(max-width:600px){.connection-card{align-items:stretch;flex-direction:column}.connection-card button{width:100%}}
