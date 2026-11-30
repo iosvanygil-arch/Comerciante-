@@ -113,3 +113,12 @@ label{gap:8px;font-size:13px}
  .pos-catalog-tools select{max-width:100%}
 }
 @media(max-width:390px){.pos-catalog{grid-template-columns:repeat(2,minmax(0,1fr))}.pos-product-card{padding:8px}.pos-quick-qty{grid-template-columns:55px minmax(0,1fr)}}
+
+/* Libro mayor: lectura contable por cuenta y saldo acumulado */
+.ledger-tools{display:grid;grid-template-columns:minmax(220px,.8fr) minmax(240px,1.2fr);gap:16px}
+.ledger-heading{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.ledger-table{min-width:760px}.ledger-table th{white-space:nowrap}.ledger-table td{vertical-align:top}
+.ledger-table .num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.balance-side{display:block;color:#71869b;font-size:10px;margin-top:3px}
+.ledger-table tfoot{background:#eef6ff}.ledger-table tfoot th{padding:13px 10px;text-align:right}
+@media(max-width:650px){.ledger-tools{grid-template-columns:1fr}.ledger-heading{align-items:flex-start;flex-direction:column}}
