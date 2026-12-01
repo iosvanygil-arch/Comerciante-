@@ -131,9 +131,45 @@ $('exportBackup').onclick=()=>downloadBackup(createBackupFile());
 $('connectionEmailBackup').onclick=()=>$('emailBackup').click();
 $('emailBackup').onclick=async()=>{const file=createBackupFile();try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo COMERCIANTE',text:'Copia de seguridad de la base de datos COMERCIANTE. Guárdala en un lugar seguro.'});return;}downloadBackup(file);const subject=encodeURIComponent('Respaldo COMERCIANTE '+today()),body=encodeURIComponent('Adjunta a este correo el archivo COMERCIANTE-respaldo descargado. Conserva este respaldo en un lugar seguro.');window.location.href=`mailto:?subject=${subject}&body=${body}`;alert('Se descargó el respaldo. Adjunta el archivo descargado al correo que se abrió.');}catch(err){if(err.name!=='AbortError')alert('No se pudo compartir automáticamente. Usa «Descargar copia completa» y adjunta el archivo a un correo.');}};
 $('importBackup').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());validateBackupPayload(data);if(!confirm('El respaldo pasó las comprobaciones básicas. Esto reemplazará el catálogo y los movimientos actuales. ¿Continuar?'))return;await replaceProductsLocal(data.products);products=data.products;book=data.book;saveBook();costSheets=Array.isArray(data.costSheets)?data.costSheets:[];localStorage.setItem(COST_SHEET_KEY,JSON.stringify(costSheets));renderCostSheetHistory();renderDashboard();alert('Copia restaurada correctamente.');}catch(err){alert('No se pudo restaurar: '+err.message)}e.target.value='';};
-async function openScanner(target='inventory'){scannerTarget=target;$('scanner').hidden=false;$('manualCode').value='';$('scanStatus').textContent='Solicitando cámara…';try{stopScan=await startCameraScanner($('camera'),(value,format)=>{ $('scanStatus').textContent=`Código leído: ${value} (${format})`;const p=findProductByScan(products,value);if(p){$('scanner').hidden=true;stopScan?.();if(scannerTarget==='sales'){addToCart(p);}else editProduct(p.id);}else {$('manualCode').value=value;$('scanStatus').textContent='Código leído, pero no está registrado. Puedes buscarlo manualmente o crear el artículo.';}},err=>{$('scanStatus').textContent=err.message;});$('scanStatus').textContent='Cámara activa. Enfoca el código.';}catch(e){$('scanStatus').textContent=e.message;}}
-$('scanOpen').onclick=()=>openScanner('inventory');$('scanForm').onclick=()=>openScanner('inventory');$('scanSale').onclick=()=>openScanner('sales');$('closeScanner').onclick=()=>{$('scanner').hidden=true;stopScan?.();stopScan=null;};$('manualSearch').onclick=()=>{const p=findProductByScan(products,$('manualCode').value);if(p){$('scanner').hidden=true;stopScan?.();stopScan=null;if(scannerTarget==='sales'){view('sales');addToCart(p);}else editProduct(p.id);}else $('scanStatus').textContent='No se encontró ese código en el catálogo.';};
-$('scanPhoto').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;try{const value=await decodeImageFile(file);$('manualCode').value=value;$('scanStatus').textContent='Código detectado en la fotografía. Pulsa «Buscar artículo».';}catch(err){$('scanStatus').textContent=err.message||'No se pudo leer el código de la fotografía.';}finally{e.target.value='';}};
+function updateScannedCode(value){
+ $('manualCode').value=value;
+ const found=findProductByScan(products,value);
+ $('createScannedProduct').hidden=Boolean(found)||scannerTarget==='sales';
+ $('scanStatus').textContent=found?'Artículo encontrado: '+found.name+'. Pulsa «Buscar artículo».':'Código leído, pero no está registrado. Puedes crear la ficha con este código.';
+}
+async function openScanner(target='inventory'){
+ scannerTarget=target;$('scanner').hidden=false;$('manualCode').value='';$('createScannedProduct').hidden=true;$('scanStatus').textContent='Solicitando cámara…';
+ try{
+  stopScan=await startCameraScanner($('camera'),(value,format)=>{
+   updateScannedCode(value);
+   if(findProductByScan(products,value)){
+    $('scanner').hidden=true;stopScan?.();stopScan=null;
+    if(scannerTarget==='sales')addToCart(findProductByScan(products,value));else editProduct(findProductByScan(products,value).id);
+   }
+  },err=>{$('scanStatus').textContent=err.message;});
+  if(!$('manualCode').value)$('scanStatus').textContent='Cámara activa. Enfoca el código completo.';
+ }catch(e){$('scanStatus').textContent=e.message;}
+}
+$('scanOpen').onclick=()=>openScanner('inventory');
+$('scanForm').onclick=()=>openScanner('inventory');
+$('scanSale').onclick=()=>openScanner('sales');
+$('closeScanner').onclick=()=>{$('scanner').hidden=true;stopScan?.();stopScan=null;};
+$('manualSearch').onclick=()=>{
+ const value=$('manualCode').value.trim(),p=findProductByScan(products,value);
+ if(p){$('scanner').hidden=true;stopScan?.();stopScan=null;if(scannerTarget==='sales'){view('sales');addToCart(p);}else editProduct(p.id);}
+ else {updateScannedCode(value);$('scanStatus').textContent='No se encontró ese código en el catálogo.';}
+};
+$('createScannedProduct').onclick=()=>{
+ const value=$('manualCode').value.trim();if(!value)return;
+ stopScan?.();stopScan=null;$('scanner').hidden=true;
+ resetEditor();$('pBarcode').value=value;$('pQr').value=value;view('productForm');
+};
+$('scanPhoto').onchange=async e=>{
+ const file=e.target.files?.[0];if(!file)return;
+ try{const value=await decodeImageFile(file);updateScannedCode(value);$('scanStatus').textContent=findProductByScan(products,value)?'Artículo encontrado en la fotografía. Pulsa «Buscar artículo».':'Código detectado en la fotografía. Puedes crear la ficha con este código.';}
+ catch(err){$('scanStatus').textContent=err.message||'No se pudo leer el código de la fotografía.';}
+ finally{e.target.value='';}
+};
 
 /* Fichas de costo: almacenamiento separado, sin tocar el libro contable. */
 const COST_SHEET_KEY='comerciante-cost-sheets';
