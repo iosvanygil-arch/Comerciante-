@@ -4,26 +4,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'package.json'
-      - 'electron.cjs'
-      - 'app.js'
-      - 'break-even.js'
-      - 'break-even.test.js'
-      - 'premium.css'
-      - 'ledger-excel.js'
-      - 'ledger-excel.test.js'
-      - 'accounting.js'
-      - 'tax-core.js'
-      - 'tax-core.test.js'
-      - 'catalog.js'
-      - 'local-store.js'
-      - 'index.html'
-      - 'manifest.webmanifest'
-      - 'brand/**'
-      - 'public/brand/**'
-      - 'styles.css'
-      - 'vite.config.js'
-      - '.github/workflows/build-windows.yml'
+      - '**'
+      - '!**/*.md'
   workflow_dispatch:
 
 permissions:
