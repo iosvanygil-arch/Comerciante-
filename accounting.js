@@ -112,6 +112,10 @@ export function payExpensePayable(book, { date, expenseId, value, method = 'Efec
   e.payable -= v; e.paid += v; cashMove(book, date, doc, 'out', v, method); return doc;
 }
 export function dailyIPV(book, date, openingCash = date === book.date ? amount(book.openingCash) : 0, countedCash = null) {
+  const openingCents = cents(openingCash);
+  if (openingCents < 0) throw new Error('El fondo inicial de caja no puede ser negativo.');
+  const countedCents = countedCash === null ? null : cents(countedCash);
+  if (countedCents !== null && countedCents < 0) throw new Error('El efectivo contado no puede ser negativo.');
   const sales = book.sales.filter(x => x.date === date), purchases = book.purchases.filter(x => x.date === date), expenses = book.expenses.filter(x => x.date === date);
   const saleTotal = sum(sales, x => x.total), collectedOnSales = sum(sales, x => x.initialReceived ?? x.received), credit = sum(sales, x => x.total - (x.initialReceived ?? x.received));
   const laterCollections = sum((book.receipts || []).filter(x => x.date === date), x => x.value);
@@ -121,8 +125,8 @@ export function dailyIPV(book, date, openingCash = date === book.date ? amount(b
   const expenseTotal = sum(expenses, x => x.value), expensePaid = sum(expenses, x => x.paid);
   const cashOnly = book.cashMoves.filter(x => x.date === date && x.account === 'Caja');
   const cashIn = sum(cashOnly.filter(x => x.direction === 'in'), x => x.value), cashOut = sum(cashOnly.filter(x => x.direction === 'out'), x => x.value);
-  const expected = cents(openingCash) + cashIn - cashOut;
-  const difference = countedCash === null ? null : cents(countedCash) - expected;
+  const expected = openingCents + cashIn - cashOut;
+  const difference = countedCents === null ? null : countedCents - expected;
   const salesByMethod = {}, collectionsByMethod = {}, cashOutByMethod = {};
   for (const s of sales) salesByMethod[s.method] = (salesByMethod[s.method] || 0) + (s.initialReceived ?? s.received);
   for (const m of book.cashMoves.filter(x => x.date === date)) {
@@ -132,8 +136,8 @@ export function dailyIPV(book, date, openingCash = date === book.date ? amount(b
   return {
     date, salesCount: sales.length, unitsSold: sum(sales, x => x.qty), sales: amount(saleTotal), collections: amount(collections), creditSales: amount(credit),
     costOfSales: amount(cogs), grossProfit: amount(grossProfit), purchases: amount(purchaseTotal), purchasesPaid: amount(purchasePaid),
-    expenses: amount(expenseTotal), expensesPaid: amount(expensePaid), openingCash: amount(cents(openingCash)), cashIn: amount(cashIn), cashOut: amount(cashOut),
-    expectedCash: amount(expected), countedCash: countedCash === null ? null : Number(countedCash), difference: difference === null ? null : amount(difference),
+    expenses: amount(expenseTotal), expensesPaid: amount(expensePaid), openingCash: amount(openingCents), cashIn: amount(cashIn), cashOut: amount(cashOut),
+    expectedCash: amount(expected), countedCash: countedCents === null ? null : amount(countedCents), difference: difference === null ? null : amount(difference),
     salesByMethod: Object.fromEntries(Object.entries(salesByMethod).map(([k,v]) => [k, amount(v)])),
     collectionsByMethod: Object.fromEntries(Object.entries(collectionsByMethod).map(([k,v]) => [k, amount(v)])),
     cashOutByMethod: Object.fromEntries(Object.entries(cashOutByMethod).map(([k,v]) => [k, amount(v)])),
