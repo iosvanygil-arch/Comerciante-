@@ -135,7 +135,7 @@ function updateScannedCode(value){
  $('manualCode').value=value;
  const found=findProductByScan(products,value);
  $('createScannedProduct').hidden=Boolean(found)||scannerTarget==='sales';
- $('scanStatus').textContent=found?'Artículo encontrado: '+found.name+'. Pulsa «Buscar artículo».':'Código leído, pero no está registrado. Puedes crear la ficha con este código.';
+ $('scanStatus').textContent=found?'Artículo encontrado: '+found.name+'. Pulsa «Buscar artículo».':scannerTarget==='sales'?'Código no registrado. Vuelve a enfocar o selecciona un artículo del catálogo.':'Código leído, pero no está registrado. Puedes crear la ficha con este código.';
 }
 async function openScanner(target='inventory'){
  scannerTarget=target;$('scanner').hidden=false;$('manualCode').value='';$('createScannedProduct').hidden=true;$('scanStatus').textContent='Solicitando cámara…';
