@@ -42,3 +42,14 @@ test('TCP special social security contribution is 20 percent of selected base', 
   assert.equal(r.monthlyContribution,3000);
   assert.equal(r.periodContribution,9000);
 });
+
+test('el incentivo fiscal aprobado reduce el impuesto anual y queda limitado al saldo', () => {
+  const regular = calculateTcpAnnualTax({grossIncome:50000});
+  const reduced = calculateTcpAnnualTax({grossIncome:50000,approvedIncentiveCredit:1000});
+  assert.equal(reduced.approvedIncentiveCredit,1000);
+  assert.equal(reduced.appliedIncentiveCredit,1000);
+  assert.equal(reduced.netAnnualTax,regular.netAnnualTax-1000);
+  const capped = calculateTcpAnnualTax({grossIncome:40000,approvedIncentiveCredit:999999});
+  assert.equal(capped.netAnnualTax,0);
+  assert.equal(capped.appliedIncentiveCredit,capped.taxAfterEarlyPaymentBonus);
+});
