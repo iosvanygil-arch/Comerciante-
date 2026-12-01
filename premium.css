@@ -341,3 +341,17 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  #sales>.panel.formgrid>.pos-searchbar{grid-template-columns:1fr}
  #sales>.panel.formgrid>.pos-searchbar #scanSale{width:100%}
 }
+
+
+/* Categorías táctiles tipo terminal comercial */
+#sales .pos-catalog-tools{display:flex;flex-direction:column;gap:11px}
+#sales .pos-category-tabs{display:flex;align-items:center;gap:7px;overflow-x:auto;padding:2px 1px 9px;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+#sales .pos-category-tab{flex:0 0 auto;border:1px solid #e5eaf0;background:#f7f9fb;color:#607184;border-radius:8px;padding:9px 13px;font-size:12px;font-weight:700;white-space:nowrap;min-height:37px}
+#sales .pos-category-tab.active{background:#e9f3fb;border-color:#9dc5e6;color:#245b85;box-shadow:inset 0 0 0 1px #c5def1}
+#sales .pos-category-tab:focus-visible{outline:3px solid #9dc5e6;outline-offset:2px}
+#sales .visually-hidden{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#sales>.panel.formgrid>#posCatalog{align-content:start}
+#sales .pos-product-card{min-width:0}
+#sales .pos-product-image{width:100%;text-align:left}
+#sales .pos-product-photo img{width:100%;height:100%;object-fit:cover}
+@media(max-width:760px){#sales .pos-category-tabs{margin-right:-5px;padding-right:5px}#sales .pos-category-tab{padding:9px 11px}}
