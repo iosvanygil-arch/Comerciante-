@@ -17,8 +17,8 @@ test('rejects negative stock and invalid costs',()=>{const x=valid();x.products[
 
 
 test('respaldo admite vendedores válidos y rechaza nombres duplicados',()=>{
- const valid={...base(),sellers:[{id:'s1',name:'Ana',active:true,code:'V1'}]};
- assert.equal(validateBackupPayload(valid),true);
- assert.throws(()=>validateBackupPayload({...valid,sellers:[...valid.sellers,{id:'s2',name:' ana ',active:true}]}),/duplicados/);
- assert.throws(()=>validateBackupPayload({...valid,sellers:'roto'}),/sección de vendedores/);
+ const payload={...valid(),sellers:[{id:'s1',name:'Ana',active:true,code:'V1'}]};
+ assert.equal(validateBackupPayload(payload),true);
+ assert.throws(()=>validateBackupPayload({...payload,sellers:[...payload.sellers,{id:'s2',name:' ana ',active:true}]}),/duplicados/);
+ assert.throws(()=>validateBackupPayload({...payload,sellers:'roto'}),/sección de vendedores/);
 });
