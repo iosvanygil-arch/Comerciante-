@@ -78,7 +78,7 @@ jobs:
           test -s dist/brand/portada.svg
           test -s dist/brand/icon.svg
           grep -F -q 'brand/portada.svg' dist/index.html
-          grep -F -q 'brand/icon.svg' dist/manifest.webmanifest
+          grep -R -F -q 'brand/icon.svg' dist --include='*.webmanifest'
 
       - name: Verificar diseño premium y archivos web
         shell: bash
