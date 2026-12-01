@@ -5,6 +5,7 @@ import { createProduct, upsertProduct, findProductByScan, nextInternalSku, valid
 import { createBook, addProduct, updateProductMaster, sale, saleCart, purchase, expense, dailyIPV, saveDailyClosing, trialBalance } from './accounting.js';
 import { listProductsLocal, saveProductLocal, deleteProductLocal, replaceProductsLocal } from './local-store.js';
 import { validateBackupPayload } from './backup-core.js';
+import { downloadLedgerExcel } from './ledger-excel.js';
 import { calculateTcpAnnualTax, calculateTcpMonthlyTaxes, calculateTcpSocialSecurity, TCP_TAX_RULES } from './tax-core.js';
 import { registerTaxObligation, payTaxObligation } from './accounting.js';
 
@@ -15,7 +16,7 @@ let book = JSON.parse(localStorage.getItem('comerciante-book') || 'null') || cre
 const saveBook = () => localStorage.setItem('comerciante-book', JSON.stringify(book));
 const money = n => new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0));
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function view(name){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo(0,0);if(name==='products')renderProducts();if(name==='costSheets')renderCostSheetHistory();if(name==='perishables')renderPerishables();if(name==='invoices')renderInvoices();if(name==='sales')renderSales();if(name==='purchases')renderPurchases();if(name==='expenses')renderExpenses();if(name==='dashboard')renderDashboard();if(name==='tax')renderTaxModule();}
+function view(name){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo(0,0);if(name==='products')renderProducts();if(name==='costSheets')renderCostSheetHistory();if(name==='perishables')renderPerishables();if(name==='invoices')renderInvoices();if(name==='sales')renderSales();if(name==='purchases')renderPurchases();if(name==='expenses')renderExpenses();if(name==='dashboard')renderDashboard();if(name==='ledger')renderLedger();if(name==='tax')renderTaxModule();}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.view)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.go)));
 async function load(){products=await listProductsLocal();for(const p of products){if(!book.products[p.sku])addProduct(book,{sku:p.sku,name:p.name,qty:p.stock,unitCost:p.cost,salePrice:p.price});else p.stock=book.products[p.sku].qty;await saveProductLocal(p);}saveBook();renderDashboard();if($('sales')?.classList.contains('active'))renderPosCatalog();}
@@ -111,19 +112,21 @@ function renderLedger(){
   entries.push({date:j.date,doc:j.doc,account:line.account,debit:line.debit||0,credit:line.credit||0});
  }
  entries.sort((x,y)=>String(x.date).localeCompare(String(y.date))||String(x.doc).localeCompare(String(y.doc)));
- let running=0;
- const rows=entries.map(x=>{running+=x.debit-x.credit;const bal=Math.abs(running)/100,side=running>0?'Deudor':running<0?'Acreedor':'Saldado';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.doc)+'</td><td>'+esc(x.account)+'</td><td class="num">'+(x.debit?money(x.debit/100):'—')+'</td><td class="num">'+(x.credit?money(x.credit/100):'—')+'</td><td class="num"><b>'+money(bal)+'</b><small class="balance-side">'+side+'</small></td></tr>';}).join('');
+ const runningByAccount=new Map();
+ const rows=entries.map(x=>{const running=(runningByAccount.get(x.account)||0)+x.debit-x.credit;runningByAccount.set(x.account,running);const bal=Math.abs(running)/100,side=running>0?'Deudor':running<0?'Acreedor':'Saldado';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.doc)+'</td><td>'+esc(x.account)+'</td><td class="num">'+(x.debit?money(x.debit/100):'—')+'</td><td class="num">'+(x.credit?money(x.credit/100):'—')+'</td><td class="num"><b>'+money(bal)+'</b><small class="balance-side">'+side+'</small></td></tr>';}).join('');
  $('ledgerRows').innerHTML=rows;
  $('ledgerEmpty').hidden=entries.length>0;
  $('ledgerTitle').textContent=account?'Cuenta: '+account:'Movimientos de todas las cuentas';
  $('ledgerCount').textContent=entries.length+' movimientos';
- const deb=entries.reduce((n,x)=>n+x.debit,0),cred=entries.reduce((n,x)=>n+x.credit,0);
- $('ledgerSummary').innerHTML=[['Movimientos',entries.length],['Total Debe',money(deb/100)],['Total Haber',money(cred/100)],['Saldo acumulado',money(Math.abs(running)/100)+' '+(running>0?'Deudor':running<0?'Acreedor':'')]].map(([k,v])=>'<article class="metric"><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
- $('ledgerFoot').innerHTML='<tr><th colspan="3">Totales del filtro</th><th class="num">'+money(deb/100)+'</th><th class="num">'+money(cred/100)+'</th><th class="num">'+money(Math.abs(running)/100)+'</th></tr>';
+ const deb=entries.reduce((n,x)=>n+x.debit,0),cred=entries.reduce((n,x)=>n+x.credit,0);const accountBalances=[...runningByAccount.values()];const net=account?accountBalances[0]||0:0;
+ $('ledgerSummary').innerHTML=[['Movimientos',entries.length],['Total Debe',money(deb/100)],['Total Haber',money(cred/100)],[account?'Saldo de la cuenta':'Cuentas con saldo',account?money(Math.abs(net)/100)+' '+(net>0?'Deudor':net<0?'Acreedor':'Saldado'):accountBalances.filter(v=>v!==0).length]].map(([k,v])=>'<article class="metric"><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
+ $('ledgerFoot').innerHTML='<tr><th colspan="3">Totales del filtro</th><th class="num">'+money(deb/100)+'</th><th class="num">'+money(cred/100)+'</th><th class="num">'+(account?money(Math.abs(net)/100):'—')+'</th></tr>';
 }
 $('ledgerAccount').addEventListener('change',renderLedger);
 $('ledgerSearch').addEventListener('input',renderLedger);
-\n$('reportDate').value=today();$('runReport').onclick=()=>{try{const r=dailyIPV(book,$('reportDate').value,Number($('openingCash').value),Number($('countedCash').value));const vals=[['Ventas',r.sales],['Cobros del día',r.collections],['Ventas a crédito',r.creditSales],['Costo de ventas',r.costOfSales],['Utilidad bruta',r.grossProfit],['Compras',r.purchases],['Gastos',r.expenses],['Efectivo esperado',r.expectedCash],['Efectivo contado',r.countedCash],['Diferencia',r.difference]];$('reportResult').innerHTML=vals.map(([k,v])=>`<article class="metric"><small>${k}</small><strong>${money(v)}</strong></article>`).join('')+`<article class="metric"><small>Estado de caja</small><strong>${r.cashStatus}</strong></article>`;const tb=trialBalance(book);$('trialBalance').innerHTML=`Debe: ${money(tb.totalDebit)} · Haber: ${money(tb.totalCredit)} · Diferencia: ${money(tb.difference)} · ${tb.balanced?'Balanceado':'REVISAR'}`;saveDailyClosing(book,{date:r.date,openingCash:Number($('openingCash').value),countedCash:Number($('countedCash').value)});saveBook();}catch(e){alert(e.message)}};
+$('exportLedgerExcel').addEventListener('click',async()=>{try{await downloadLedgerExcel(book,{account:$('ledgerAccount').value,query:$('ledgerSearch').value});}catch(error){alert('No se pudo generar el Libro Mayor en Excel: '+(error?.message||error));}});
+
+$('reportDate').value=today();$('runReport').onclick=()=>{try{const r=dailyIPV(book,$('reportDate').value,Number($('openingCash').value),Number($('countedCash').value));const vals=[['Ventas',r.sales],['Cobros del día',r.collections],['Ventas a crédito',r.creditSales],['Costo de ventas',r.costOfSales],['Utilidad bruta',r.grossProfit],['Compras',r.purchases],['Gastos',r.expenses],['Efectivo esperado',r.expectedCash],['Efectivo contado',r.countedCash],['Diferencia',r.difference]];$('reportResult').innerHTML=vals.map(([k,v])=>`<article class="metric"><small>${k}</small><strong>${money(v)}</strong></article>`).join('')+`<article class="metric"><small>Estado de caja</small><strong>${r.cashStatus}</strong></article>`;const tb=trialBalance(book);$('trialBalance').innerHTML=`Debe: ${money(tb.totalDebit)} · Haber: ${money(tb.totalCredit)} · Diferencia: ${money(tb.difference)} · ${tb.balanced?'Balanceado':'REVISAR'}`;saveDailyClosing(book,{date:r.date,openingCash:Number($('openingCash').value),countedCash:Number($('countedCash').value)});saveBook();}catch(e){alert(e.message)}};
 function createBackupFile(){const payload={app:'COMERCIANTE',version:'0.3.5',exportedAt:new Date().toISOString(),products,book,costSheets};return new File([JSON.stringify(payload,null,2)],`COMERCIANTE-respaldo-${today()}.json`,{type:'application/json'});}
 function downloadBackup(file){const url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('exportBackup').onclick=()=>downloadBackup(createBackupFile());
