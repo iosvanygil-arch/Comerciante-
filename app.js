@@ -100,7 +100,8 @@ $('completeSale').onclick=async()=>{
   const applied=method==='Crédito'?0:Math.min(tender,total);
   for(const line of cart){const p=products.find(x=>x.sku===line.sku);if(!p||line.qty>Number(p.stock))throw new Error('Stock insuficiente para '+(p?.name||line.sku));if(p.perishable)assertPerishableSaleAllowed(p,line.qty,today());}
   const customer=$('posCustomer').value.trim(),warranty=$('posWarranty').value.trim();
-  const selectedSeller=sellers.find(x=>x.id===$('posSeller').value&&x.active);\n  const invoice=saleCart(book,{date,lines:cart.map(x=>({sku:x.sku,qty:x.qty,unitPrice:x.price})),received:tender,method,customer,warranty,seller:selectedSeller?.name||''});
+  const selectedSeller=sellers.find(x=>x.id===$('posSeller').value&&x.active);
+  const invoice=saleCart(book,{date,lines:cart.map(x=>({sku:x.sku,qty:x.qty,unitPrice:x.price})),received:tender,method,customer,warranty,seller:selectedSeller?.name||''});
   for(const line of cart){const p=products.find(x=>x.sku===line.sku);if(p.perishable)consumeExpiryLots(p,line.qty,today());p.stock=book.products[line.sku].qty;await saveProductLocal(p);}
   saveBook();renderDashboard();renderPosCatalog();
   const receiptId=invoice.id,change=invoice.change;
