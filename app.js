@@ -104,23 +104,19 @@ function renderRecent(){ $('recentSales').innerHTML=book.sales.slice(-8).reverse
 function renderLedger(){
  const selector=$('ledgerAccount'), chosen=selector.value, query=$('ledgerSearch').value.trim().toLowerCase();
  const tb=trialBalance(book), names=Object.keys(tb.accounts).sort((x,y)=>x.localeCompare(y,'es'));
- const prior=chosen;selector.innerHTML='<option value="">Todas las cuentas</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');selector.value=names.includes(prior)?prior:'';
+ selector.innerHTML='<option value="">Todas las cuentas</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');selector.value=names.includes(chosen)?chosen:'';
  const account=selector.value;
- const entries=[];
- for(const j of book.journal||[])for(const line of j.lines||[]){
-  if(account&&line.account!==account)continue;
-  if(query&&!String(j.date+' '+j.doc+' '+line.account).toLowerCase().includes(query))continue;
-  entries.push({date:j.date,doc:j.doc,account:line.account,debit:line.debit||0,credit:line.credit||0});
- }
- entries.sort((x,y)=>String(x.date).localeCompare(String(y.date))||String(x.doc).localeCompare(String(y.doc)));
+ const allEntries=[];
+ for(const j of book.journal||[])for(const line of j.lines||[])allEntries.push({date:j.date,doc:j.doc,account:line.account,debit:line.debit||0,credit:line.credit||0});
+ allEntries.sort((x,y)=>String(x.date).localeCompare(String(y.date))||String(x.doc).localeCompare(String(y.doc))||String(x.account).localeCompare(String(y.account),'es'));
  const runningByAccount=new Map();
- const rows=entries.map(x=>{const running=(runningByAccount.get(x.account)||0)+x.debit-x.credit;runningByAccount.set(x.account,running);const bal=Math.abs(running)/100,side=running>0?'Deudor':running<0?'Acreedor':'Saldado';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.doc)+'</td><td>'+esc(x.account)+'</td><td class="num">'+(x.debit?money(x.debit/100):'—')+'</td><td class="num">'+(x.credit?money(x.credit/100):'—')+'</td><td class="num"><b>'+money(bal)+'</b><small class="balance-side">'+side+'</small></td></tr>';}).join('');
- $('ledgerRows').innerHTML=rows;
- $('ledgerEmpty').hidden=entries.length>0;
- $('ledgerTitle').textContent=account?'Cuenta: '+account:'Movimientos de todas las cuentas';
- $('ledgerCount').textContent=entries.length+' movimientos';
- const deb=entries.reduce((n,x)=>n+x.debit,0),cred=entries.reduce((n,x)=>n+x.credit,0);const accountBalances=[...runningByAccount.values()];const net=account?accountBalances[0]||0:0;
- $('ledgerSummary').innerHTML=[['Movimientos',entries.length],['Total Debe',money(deb/100)],['Total Haber',money(cred/100)],[account?'Saldo de la cuenta':'Cuentas con saldo',account?money(Math.abs(net)/100)+' '+(net>0?'Deudor':net<0?'Acreedor':'Saldado'):accountBalances.filter(v=>v!==0).length]].map(([k,v])=>'<article class="metric"><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
+ const balancedEntries=allEntries.map(x=>{const running=(runningByAccount.get(x.account)||0)+x.debit-x.credit;runningByAccount.set(x.account,running);return {...x,running};});
+ const entries=balancedEntries.filter(x=>(!account||x.account===account)&&(!query||String(x.date+' '+x.doc+' '+x.account).toLowerCase().includes(query)));
+ const rows=entries.map(x=>{const bal=Math.abs(x.running)/100,side=x.running>0?'Deudor':x.running<0?'Acreedor':'Saldado';return '<tr><td>'+esc(x.date)+'</td><td>'+esc(x.doc)+'</td><td>'+esc(x.account)+'</td><td class="num">'+(x.debit?money(x.debit/100):'—')+'</td><td class="num">'+(x.credit?money(x.credit/100):'—')+'</td><td class="num"><b>'+money(bal)+'</b><small class="balance-side">'+side+'</small></td></tr>';}).join('');
+ $('ledgerRows').innerHTML=rows;$('ledgerEmpty').hidden=entries.length>0;
+ $('ledgerTitle').textContent=account?'Cuenta: '+account:'Movimientos de todas las cuentas';$('ledgerCount').textContent=entries.length+' movimientos';
+ const deb=entries.reduce((n,x)=>n+x.debit,0),cred=entries.reduce((n,x)=>n+x.credit,0),net=account?(runningByAccount.get(account)||0):0;
+ $('ledgerSummary').innerHTML=[['Movimientos',entries.length],['Total Debe',money(deb/100)],['Total Haber',money(cred/100)],[account?'Saldo de la cuenta':'Cuentas con saldo',account?money(Math.abs(net)/100)+' '+(net>0?'Deudor':net<0?'Acreedor':'Saldado'):[...runningByAccount.values()].filter(v=>v!==0).length]].map(([k,v])=>'<article class="metric"><small>'+k+'</small><strong>'+v+'</strong></article>').join('');
  $('ledgerFoot').innerHTML='<tr><th colspan="3">Totales del filtro</th><th class="num">'+money(deb/100)+'</th><th class="num">'+money(cred/100)+'</th><th class="num">'+(account?money(Math.abs(net)/100):'—')+'</th></tr>';
 }
 $('ledgerAccount').addEventListener('change',renderLedger);
