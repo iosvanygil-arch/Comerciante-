@@ -18,7 +18,7 @@ test('filtra por cuenta y texto de comprobante', () => {
     { date: '2026-01-01', doc: 'VENTA-1', lines: [{ account: 'Caja', debit: 500, credit: 0 }] },
     { date: '2026-01-02', doc: 'GASTO-1', lines: [{ account: 'Caja', debit: 0, credit: 100 }] }
   ] };
-  assert.equal(prepareLedgerRows(book, { account: 'Caja', query: 'gasto' }).length, 1);
+  const filtered = prepareLedgerRows(book, { account: 'Caja', query: 'gasto' });\n  assert.equal(filtered.length, 1);\n  assert.equal(filtered[0].balance, 4);
 });
 
 test('crea libro Excel con hoja mayor y resumen', () => {
