@@ -22,9 +22,12 @@ test('valida importes negativos y no numéricos', () => {
 });
 
 test('redondea de forma segura importes expresados con centavos', () => {
-  const r = calculateBreakEven({ fixedCosts: 100, sellingPrice: 0.3, variableCost: 0.1 });\n  assert.equal(r.contributionPerUnit, 0.2);
+  const r = calculateBreakEven({ fixedCosts: 100, sellingPrice: 0.3, variableCost: 0.1 });
+  assert.equal(r.contributionPerUnit, 0.2);
   assert.equal(r.breakEvenUnits, 500);
-});\n\ntest('permite un período sin gastos fijos', () => {
+});
+
+test('permite un período sin gastos fijos', () => {
   const r = calculateBreakEven({ fixedCosts: 0, sellingPrice: 20, variableCost: 12 });
   assert.equal(r.breakEvenUnits, 0);
   assert.equal(r.breakEvenSales, 0);
