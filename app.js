@@ -141,11 +141,14 @@ async function openScanner(target='inventory'){
  scannerTarget=target;$('scanner').hidden=false;$('manualCode').value='';$('createScannedProduct').hidden=true;$('scanStatus').textContent='Solicitando cámara…';
  try{
   stopScan=await startCameraScanner($('camera'),(value,format)=>{
+   const found=findProductByScan(products,value);
    updateScannedCode(value);
-   if(findProductByScan(products,value)){
+   if(found){
     $('scanner').hidden=true;stopScan?.();stopScan=null;
-    if(scannerTarget==='sales')addToCart(findProductByScan(products,value));else editProduct(findProductByScan(products,value).id);
+    if(scannerTarget==='sales')addToCart(found);else editProduct(found.id);
+    return true;
    }
+   return false;
   },err=>{$('scanStatus').textContent=err.message;});
   if(!$('manualCode').value)$('scanStatus').textContent='Cámara activa. Enfoca el código completo.';
  }catch(e){$('scanStatus').textContent=e.message;}
