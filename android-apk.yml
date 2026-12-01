@@ -1,43 +1,82 @@
-name: Build Android APK
+name: COMERCIANTE - APK Android desde el diseño actual
+
 on:
-  workflow_dispatch:
   push:
+    branches: [main]
     paths:
-      - 'android/**'
-      - '.github/workflows/android-apk.yml'
+      - '**'
+      - '!**/*.md'
+  workflow_dispatch:
+
 permissions:
   contents: read
-  actions: write
+
+concurrency:
+  group: comerciante-android-current
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Pruebas y compilación limpia
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
-      - name: Checkout source
+      - name: Descargar código actual
         uses: actions/checkout@v4
-      - name: Set up Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - name: Set up Node.js
+
+      - name: Preparar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Run project tests
-        run: npm test
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
+          cache: npm
+
+      - name: Preparar Java
+        uses: actions/setup-java@v4
         with:
-          gradle-version: '8.9'
-      - name: Build debug APK
+          distribution: temurin
+          java-version: '21'
+
+      - name: Preparar Android SDK
+        shell: bash
+        run: |
+          set -eu
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$SDKMANAGER"
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Instalar dependencias
+        run: npm install --no-audit --no-fund
+
+      - name: Ejecutar pruebas
+        run: npm test
+
+      - name: Compilar diseño web actual
+        run: npm run build
+
+      - name: Crear proyecto Android limpio
+        run: npx cap add android
+
+      - name: Configurar permiso de cámara
+        run: node scripts/ensure-android-camera-permission.mjs
+
+      - name: Sincronizar diseño y recursos actuales
+        run: npx cap sync android
+
+      - name: Compilar APK
         working-directory: android
-        run: gradle --no-daemon assembleDebug
-      - name: Verify APK exists
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Verificar APK
         run: test -s android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload APK artifact
+
+      - name: Publicar APK
         uses: actions/upload-artifact@v4
         with:
-          name: COMERCIANTE-Eshopping-Android-debug
+          name: COMERCIANTE-Android-diseno-actual
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
