@@ -1,3 +1,5 @@
+import { validateUserList } from './roles-core.js';
+
 export function validateBackupPayload(data) {
   if (!data || data.app !== 'COMERCIANTE' || !Array.isArray(data.products) || !data.book || typeof data.book !== 'object') {
     throw new Error('Archivo no reconocido o incompleto.');
@@ -41,6 +43,7 @@ export function validateBackupPayload(data) {
       sellerIds.add(seller.id); sellerNames.add(name);
     }
   }
+  if (data.users !== undefined) validateUserList(data.users);
   if (data.costSheets !== undefined && !Array.isArray(data.costSheets)) {
     throw new Error('La sección de fichas de costo está dañada.');
   }
