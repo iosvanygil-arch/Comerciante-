@@ -7,6 +7,8 @@ on:
       - 'package.json'
       - 'electron.cjs'
       - 'app.js'
+      - 'ledger-excel.js'
+      - 'ledger-excel.test.js'
       - 'accounting.js'
       - 'tax-core.js'
       - 'tax-core.test.js'
