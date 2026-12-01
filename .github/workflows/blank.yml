@@ -24,4 +24,6 @@ jobs:
       - name: Compilar aplicación web
         run: npm run build
       - name: Verificar archivos generados
-        run: test -s dist/index.html
+        run: |
+          test -s dist/index.html
+          test -s dist/sw.js
