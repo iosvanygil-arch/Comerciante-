@@ -121,3 +121,10 @@ test('factura con línea inválida no deja movimientos ni descuenta stock parcia
  assert.throws(()=>saleCart(b,{date:D,lines:[{sku:'M',qty:1,unitPrice:8},{sku:'NO-EXISTE',qty:1,unitPrice:5}],received:13}),/Producto no encontrado/);
  assert.equal(JSON.stringify(b),before);
 });
+
+
+test('factura conserva vendedor responsable sin alterar asiento contable',()=>{
+ const b=createBook({date:D});addProduct(b,{sku:'VEN',name:'Producto vendedor'});purchase(b,{date:D,sku:'VEN',qty:2,unitCost:3});
+ const invoice=saleCart(b,{date:D,lines:[{sku:'VEN',qty:1,unitPrice:8}],received:8,method:'Efectivo',seller:'Ana Pérez'});
+ assert.equal(invoice.seller,'Ana Pérez');assert.equal(trialBalance(b).balanced,true);
+});
