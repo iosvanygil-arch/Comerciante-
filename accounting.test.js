@@ -128,3 +128,9 @@ test('factura conserva vendedor responsable sin alterar asiento contable',()=>{
  const invoice=saleCart(b,{date:D,lines:[{sku:'VEN',qty:1,unitPrice:8}],received:8,method:'Efectivo',seller:'Ana Pérez'});
  assert.equal(invoice.seller,'Ana Pérez');assert.equal(trialBalance(b).balanced,true);
 });
+
+test('IPV rechaza fondos iniciales y conteos de efectivo negativos', () => {
+ const b=createBook({date:D});
+ assert.throws(()=>dailyIPV(b,D,-1),/fondo inicial.*negativo/i);
+ assert.throws(()=>dailyIPV(b,D,0,-0.01),/efectivo contado.*negativo/i);
+});
