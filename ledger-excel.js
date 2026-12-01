@@ -87,6 +87,36 @@ export function buildLedgerWorkbook(book, options = {}) {
   summary.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF245B8F' } };
   for (const col of ['B', 'C', 'D']) summary.getColumn(col).numFmt = '#,##0.00;[Red]-#,##0.00';
   summary.getRow(summary.rowCount).font = { bold: true };
+
+  // Balance de comprobación completo: independiente de los filtros del mayor.
+  const trial = workbook.addWorksheet('Balance de comprobación', { views: [{ state: 'frozen', ySplit: 1 }] });
+  trial.columns = [
+    { header: 'Cuenta', key: 'account', width: 34 },
+    { header: 'Total Debe (CUP)', key: 'debit', width: 20 },
+    { header: 'Total Haber (CUP)', key: 'credit', width: 20 },
+    { header: 'Saldo Deudor (CUP)', key: 'debitBalance', width: 22 },
+    { header: 'Saldo Acreedor (CUP)', key: 'creditBalance', width: 22 }
+  ];
+  const trialAccounts = new Map();
+  for (const row of completeRows) {
+    const item = trialAccounts.get(row.account) || { account: row.account, debit: 0, credit: 0 };
+    item.debit += row.debit;
+    item.credit += row.credit;
+    trialAccounts.set(row.account, item);
+  }
+  let trialDebit = 0, trialCredit = 0, totalDebit = 0, totalCredit = 0;
+  for (const item of [...trialAccounts.values()].sort((a, b) => a.account.localeCompare(b.account, 'es'))) {
+    const balance = item.debit - item.credit;
+    const debitBalance = Math.max(0, balance), creditBalance = Math.max(0, -balance);
+    totalDebit += item.debit; totalCredit += item.credit;
+    trialDebit += debitBalance; trialCredit += creditBalance;
+    trial.addRow({ ...item, debitBalance, creditBalance });
+  }
+  trial.addRow({ account: 'TOTALES', debit: totalDebit, credit: totalCredit, debitBalance: trialDebit, creditBalance: trialCredit });
+  trial.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  trial.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF245B8F' } };
+  for (const col of ['B', 'C', 'D', 'E']) trial.getColumn(col).numFmt = '#,##0.00;[Red]-#,##0.00';
+  trial.getRow(trial.rowCount).font = { bold: true };
   return workbook;
 }
 
