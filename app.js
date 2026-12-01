@@ -57,17 +57,18 @@ function renderPosCatalog(){
 $('posCategoryFilter').onchange=renderPosCatalog;
 function addToCart(p,quantity=1){
  if(!p) return;
+ const wasEmpty=cart.length===0;
  const amount=Number(quantity);
  if(!Number.isFinite(amount)||amount<=0)return alert('Introduce una cantidad válida.');
  const line=cart.find(x=>x.sku===p.sku);
  if(line){if(line.qty+amount>Number(p.stock))return alert('No hay existencias suficientes.');line.qty+=amount;}
  else {if(Number(p.stock)<=0)return alert('Artículo sin existencias.');if(amount>Number(p.stock))return alert('La cantidad supera las existencias.');cart.push({sku:p.sku,qty:amount,price:Number(p.price)});}
- renderCart();$('posSearch').value='';$('posMatches').innerHTML='';$('posSearch').focus();
+ renderCart(wasEmpty);$('posSearch').value='';$('posMatches').innerHTML='';$('posSearch').focus();
 }
 function cartSum(){return cart.reduce((n,x)=>n+x.qty*x.price,0);}
-function renderCart(){
+function renderCart(resetTender=false){
  $('cartLines').innerHTML=cart.length?cart.map((x,i)=>{const p=products.find(v=>v.sku===x.sku);return `<div class="cartline"><div class="cartdesc"><b>${esc(x.name||p?.name||x.sku)}</b><small>Stock: ${money(p?.stock||0)} · ${money(x.price)} c/u</small></div><label class="cartqty">Cant.<input data-cartqty="${i}" type="number" min="0.0001" step="0.0001" max="${p?.stock||0}" value="${x.qty}"></label><strong>${money(x.qty*x.price)}</strong><button type="button" data-remove="${i}" aria-label="Quitar">×</button></div>`}).join(''):'<p class="muted">Añade artículos para comenzar.</p>';
- const total=cartSum();$('cartTotal').textContent=money(total);$('posReceived').value=$('posMethod').value==='Crédito'?'0':total.toFixed(2);$('posChange').textContent=money(Math.max(0,Number($('posReceived').value||0)-total));$('completeSale').disabled=!cart.length;
+ const total=cartSum();$('cartTotal').textContent=money(total);if($('posMethod').value==='Crédito')$('posReceived').value='0';else if(resetTender||!cart.length)$('posReceived').value=cart.length?total.toFixed(2):'0';$('posChange').textContent=money(Math.max(0,Number($('posReceived').value||0)-total));$('completeSale').disabled=!cart.length;
  document.querySelectorAll('[data-cartqty]').forEach(el=>el.onchange=()=>{const i=Number(el.dataset.cartqty),q=Number(el.value),p=products.find(v=>v.sku===cart[i]?.sku);if(!p||!Number.isFinite(q)||q<=0||q>p.stock){alert('Cantidad inválida o superior al stock.');renderCart();return;}cart[i].qty=q;renderCart();});
  document.querySelectorAll('[data-remove]').forEach(el=>el.onclick=()=>{cart.splice(Number(el.dataset.remove),1);renderCart();});
 }
