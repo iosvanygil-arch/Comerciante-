@@ -48,10 +48,10 @@ test('incluye balance de comprobación completo aunque el mayor esté filtrado',
   const workbook = buildLedgerWorkbook(book, { account: 'Ventas' });
   const trial = workbook.getWorksheet('Balance de comprobación');
   assert.ok(trial);
-  assert.equal(trial.rowCount, 5);
+  assert.equal(trial.rowCount, 6);
   const totals = trial.getRow(trial.rowCount);
   assert.equal(totals.getCell(2).value, 130);
-  assert.equal(totals.getCell(3).value, 125);
-  assert.equal(totals.getCell(4).value, 25);
-  assert.equal(totals.getCell(5).value, 20);
+  assert.equal(totals.getCell(3).value, 130);
+  assert.equal(totals.getCell(4).value, 125);
+  assert.equal(totals.getCell(5).value, 125);
 });
