@@ -59,6 +59,20 @@ jobs:
       - name: Crear proyecto Android
         run: npx cap add android
 
+      - name: Fijar identidad y versión Android
+        shell: bash
+        env:
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          set -eu
+          GRADLE_FILE="android/app/build.gradle"
+          test -s "$GRADLE_FILE"
+          grep -Fq "com.comerciante.local" capacitor.config.ts
+          sed -i -E "s/versionCode[[:space:]]+[0-9]+/versionCode ${BUILD_NUMBER}/" "$GRADLE_FILE"
+          sed -i -E "s/versionName[[:space:]]+['\"][^'\"]+['\"]/versionName \"0.3.${BUILD_NUMBER}\"/" "$GRADLE_FILE"
+          grep -F "versionCode ${BUILD_NUMBER}" "$GRADLE_FILE"
+          grep -F 'versionName "0.3.' "$GRADLE_FILE"
+
       - name: Conceder permiso de cámara al escáner
         run: node scripts/ensure-android-camera-permission.mjs
 
