@@ -77,7 +77,7 @@ jobs:
           set -eu
           test -s dist/index.html
           grep -Eq 'assets/[^"]+\\.css' dist/index.html
-          grep -R -q 'premium-enter' dist/assets/*.css
+          grep -R -q '.pos-category-tab' dist/assets/*.css
 
       - name: Verificar APK e identidad del paquete
         shell: bash
