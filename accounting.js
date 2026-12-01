@@ -180,7 +180,7 @@ export function updateProductMaster(book, { sku, name, salePrice, qty, unitCost,
 
 // Venta de carrito como una factura única. Se trabaja sobre una copia y solo
 // se confirma el libro cuando todas las líneas y asientos son válidos.
-export function saleCart(book, { date, lines, received = 0, method = 'Efectivo', customer = '', warranty = '' }) {
+export function saleCart(book, { date, lines, received = 0, method = 'Efectivo', customer = '', warranty = '', seller = '' }) {
   if (!Array.isArray(lines) || !lines.length) throw new Error('La factura no contiene artículos');
   const working = structuredClone(book);
   const total = lines.reduce((n, line) => n + cents(Number(line.qty) * Number(line.unitPrice)), 0);
@@ -208,7 +208,7 @@ export function saleCart(book, { date, lines, received = 0, method = 'Efectivo',
     saleIds.push(saleId);
   });
   const invoice = {
-    id: invoiceId, date, customer: String(customer || '').trim(),
+    id: invoiceId, date, customer: String(customer || '').trim(), seller: String(seller || '').trim(),
     warranty: String(warranty || '').trim(), method, total,
     tender, received: applied, change: method === 'Efectivo' ? Math.max(0, tender - total) : 0,
     balance: total - applied, saleIds,
