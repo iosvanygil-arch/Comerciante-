@@ -71,8 +71,22 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleDebug
 
-      - name: Verificar APK
-        run: test -s android/app/build/outputs/apk/debug/app-debug.apk
+      - name: Verificar diseño premium y archivos web
+        shell: bash
+        run: |
+          set -eu
+          test -s dist/index.html
+          test -s dist/premium.css
+          grep -q 'premium.css' dist/index.html
+
+      - name: Verificar APK e identidad del paquete
+        shell: bash
+        run: |
+          set -eu
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
+          "$AAPT" dump badging "$APK" | grep -F "package: name='com.comerciante.local'"
 
       - name: Publicar APK descargable
         uses: actions/upload-artifact@v4
