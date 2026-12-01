@@ -6,6 +6,9 @@ Se inspeccionó el árbol completo del repositorio (43 archivos) y los módulos 
 ## Correcciones aplicadas en esta revisión
 - **Cálculo tributario anual:** el campo de incentivo fiscal aprobado llegaba al cálculo, pero no reducía el impuesto ni se devolvía en el resultado. Ahora se aplica como crédito hasta el límite del impuesto después de la bonificación por pronto pago y se informa el importe realmente aplicado.
 - **Pruebas tributarias:** se añadieron casos para comprobar el crédito aprobado, el saldo cero y el límite máximo del crédito.
+- **Bonificación tributaria mensual:** al registrar las obligaciones, la interfaz guardaba el impuesto bruto aunque mostraba el resultado con la bonificación electrónica del 3%. Ahora registra los importes netos que muestra el cálculo.
+- **Cierre de caja y permisos:** calcular el IPV guardaba el cierre automáticamente y mezclaba permisos de consulta con permiso de cierre. Ahora calcular el IPV no guarda el cierre; existe una acción separada que exige `cash.close`, y los importes negativos de fondo/arqueo se rechazan.
+- **Modo web sin conexión:** el service worker estaba en la raíz del proyecto y Vite no lo copiaba automáticamente a producción. Se trasladó a `public/sw.js` y se añadió una comprobación de `dist/sw.js` en los workflows web y Android.
 - **Workflow Windows:** antes solo se ejecutaban las pruebas de Windows para una lista parcial de archivos; ahora cualquier cambio de código (excepto Markdown) activa la validación y empaquetado, evitando omitir módulos como roles, copias, sincronización o catálogo.
 - **Documentación:** README actualizado para no presentar como listas funciones que siguen pendientes y explicar la firma Android, impresión y sincronización.
 
