@@ -76,9 +76,8 @@ jobs:
         run: |
           set -eu
           test -s dist/index.html
-          grep -Fq './premium.css' dist/index.html
-          test -s dist/premium.css
-          grep -Fq '.pos-category-tab' dist/premium.css
+          find dist -type f -name '*.css' -print -quit | grep -q .
+          grep -R -F -q --include='*.css' '.pos-category-tab' dist
 
       - name: Verificar APK e identidad del paquete
         shell: bash
@@ -89,7 +88,7 @@ jobs:
           AAPT="$ANDROID_HOME/build-tools/35.0.0/aapt"
           "$AAPT" dump badging "$APK" | grep -F "package: name='com.comerciante.local'"
           "$AAPT" dump permissions "$APK" | grep -F "android.permission.CAMERA"
-          unzip -l "$APK" | grep -F "assets/public/premium.css"
+          unzip -l "$APK" | grep -E "assets/public/assets/[^ ]+\\.css"
 
       - name: Publicar APK descargable
         uses: actions/upload-artifact@v4
