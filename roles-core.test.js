@@ -12,3 +12,5 @@ test('contraseña débil y nombre de usuario inválido se rechazan',async()=>{aw
 
 test('los roles fijos no pueden ampliar privilegios fuera de su matriz',()=>{const u={...admin,role:'cashier',permissions:[...DEFAULT_ROLES.cashier,'users.manage','backup.manage']};assert.deepEqual(permissionsFor(u),DEFAULT_ROLES.cashier);assert.equal(can(u,'users.manage'),false);});
 test('un rol personalizado requiere al menos un permiso',()=>{assert.throws(()=>makeUser({id:'z',username:'custom01',name:'Personalizado',role:'custom',permissions:[],passwordSalt:'00',passwordHash:'00'}),/al menos un permiso/);});
+
+test('la cuenta de vendedor conserva el vínculo con su ficha',async()=>{const h=await hashPassword('Clave-segura-2026');const u=makeUser({id:'seller-user',username:'vendedor01',name:'Vendedor Uno',role:'seller',permissions:DEFAULT_ROLES.seller,sellerId:'seller-1',...h});assert.equal(u.sellerId,'seller-1');});
