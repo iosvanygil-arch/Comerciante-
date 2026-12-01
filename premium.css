@@ -287,3 +287,57 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
  #exportLedgerExcel{width:100%}
 }
 @media(min-width:761px){#tax>.panel{margin-top:18px;margin-bottom:18px}#tax>.panel form{max-width:1000px}}
+
+
+/* Caja y ventas — composición POS visual inspirada en la referencia SumUp */
+#sales>.panel.formgrid{
+ display:grid;
+ grid-template-columns:minmax(0,1.65fr) minmax(300px,.9fr);
+ grid-template-areas:
+  "search cart"
+  "matches cart"
+  "tools cart"
+  "catalog cart";
+ align-items:start;gap:13px 20px;
+ padding:clamp(16px,2vw,25px);
+ background:#fff;border:1px solid #e4ebf2;
+ box-shadow:0 12px 34px rgba(30,55,80,.07);
+}
+#sales>.panel.formgrid>.pos-searchbar{grid-area:search;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}
+#sales>.panel.formgrid>#posMatches{grid-area:matches}
+#sales>.panel.formgrid>.pos-catalog-tools{grid-area:tools;margin:0;padding:4px 0 8px;border-bottom:1px solid #edf1f5}
+#sales>.panel.formgrid>#posCatalog{grid-area:catalog;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:12px}
+#sales>.panel.formgrid>.poslayout{grid-area:cart;display:flex;flex-direction:column;gap:0;margin:0;padding:0 0 0 18px;border-left:1px solid #e8edf2;min-width:0}
+#sales .poslayout>div:first-child{order:0}
+#sales .poslayout>div:first-child>h2{font-size:16px;color:#536579;margin:3px 0 12px}
+#sales #cartLines{max-height:330px;overflow:auto;padding-right:5px}
+#sales .cartline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 10px;padding:13px 0;border-bottom:1px solid #edf1f4}
+#sales .checkout{order:1;position:static;margin-top:15px;padding:16px 0 0;border:0;border-top:1px solid #e8edf2;border-radius:0;background:transparent;box-shadow:none}
+#sales .totalrow{display:flex;align-items:center;justify-content:space-between;padding:7px 0 15px;color:#596b7d}
+#sales .totalrow strong{font-size:27px;color:#172b3d;letter-spacing:-.6px}
+#sales .checkout label{font-size:12px}
+#sales .checkout input,#sales .checkout select{min-height:42px}
+#sales #completeSale{width:100%;min-height:53px;border-radius:12px;background:#172b3d;border-color:#172b3d;box-shadow:0 5px 14px #172b3d20}
+#sales .pos-product-card{padding:8px;border-radius:12px;border-color:#e9edf1;box-shadow:0 3px 12px rgba(31,55,78,.055);gap:7px}
+#sales .pos-product-card:hover{transform:translateY(-2px);box-shadow:0 8px 18px rgba(31,55,78,.1)}
+#sales .pos-product-photo{aspect-ratio:1.12/1;border:0;border-radius:9px;background:#f3f5f7}
+#sales .pos-product-name{font-size:12px;color:#34495d;min-height:32px}
+#sales .pos-product-price{font-size:14px!important;color:#34495d!important;font-weight:800}
+#sales .pos-quick-qty{grid-template-columns:52px minmax(0,1fr);gap:5px}
+#sales .pos-quick-qty button{font-size:11px;padding:7px 5px}
+#sales .pos-catalog-tools h2{font-size:15px;color:#4a5d70}
+#sales .pos-catalog-tools select{max-width:210px;min-height:38px}
+#sales>.panel.formgrid+.panel{border:1px solid #e6edf3}
+#sales>.sectionhead .ghost{background:#f5f7f9;color:#596b7d;border-color:#e4e9ee}
+@media(max-width:760px){
+ #sales>.panel.formgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"search" "matches" "tools" "catalog" "cart";gap:12px}
+ #sales>.panel.formgrid>.pos-searchbar{grid-template-columns:minmax(0,1fr) auto}
+ #sales>.panel.formgrid>#posCatalog{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #sales>.panel.formgrid>.poslayout{border-left:0;border-top:1px solid #e8edf2;padding:16px 0 0}
+ #sales #cartLines{max-height:260px}
+ #sales .checkout{padding-top:14px}
+}
+@media(max-width:390px){
+ #sales>.panel.formgrid>.pos-searchbar{grid-template-columns:1fr}
+ #sales>.panel.formgrid>.pos-searchbar #scanSale{width:100%}
+}
