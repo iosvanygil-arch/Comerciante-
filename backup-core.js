@@ -29,7 +29,19 @@ export function validateBackupPayload(data) {
       throw new Error('El inventario contable no coincide con el catálogo: ' + sku + '.');
     }
   }
-  if (data.sellers !== undefined && !Array.isArray(data.sellers)) {\n    throw new Error('La sección de vendedores está dañada.');\n  }\n  if (Array.isArray(data.sellers)) {\n    const sellerIds = new Set(), sellerNames = new Set();\n    for (const seller of data.sellers) {\n      if (!seller || typeof seller.id !== 'string' || !seller.id.trim() || typeof seller.name !== 'string' || !seller.name.trim() || typeof seller.active !== 'boolean') throw new Error('Hay un vendedor con datos inválidos.');\n      const name = seller.name.trim().toLocaleLowerCase();\n      if (sellerIds.has(seller.id) || sellerNames.has(name)) throw new Error('Hay vendedores duplicados en el respaldo.');\n      sellerIds.add(seller.id); sellerNames.add(name);\n    }\n  }\n  if (data.costSheets !== undefined && !Array.isArray(data.costSheets)) {
+  if (data.sellers !== undefined && !Array.isArray(data.sellers)) {
+    throw new Error('La sección de vendedores está dañada.');
+  }
+  if (Array.isArray(data.sellers)) {
+    const sellerIds = new Set(), sellerNames = new Set();
+    for (const seller of data.sellers) {
+      if (!seller || typeof seller.id !== 'string' || !seller.id.trim() || typeof seller.name !== 'string' || !seller.name.trim() || typeof seller.active !== 'boolean') throw new Error('Hay un vendedor con datos inválidos.');
+      const name = seller.name.trim().toLocaleLowerCase();
+      if (sellerIds.has(seller.id) || sellerNames.has(name)) throw new Error('Hay vendedores duplicados en el respaldo.');
+      sellerIds.add(seller.id); sellerNames.add(name);
+    }
+  }
+  if (data.costSheets !== undefined && !Array.isArray(data.costSheets)) {
     throw new Error('La sección de fichas de costo está dañada.');
   }
   return true;
