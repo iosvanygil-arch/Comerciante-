@@ -62,6 +62,7 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
   }
   const reader = makeReader();
   let controls = null;
+  let lastCode = '';
   const stopScanner = () => {
     try { controls?.stop(); } catch {}
     try { video.pause(); } catch {}
@@ -80,8 +81,11 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
       video,
       (result, error) => {
         if (result) {
-          onCode(result.getText(), result.getBarcodeFormat());
-          stopScanner();
+          const value = result.getText();
+          if (value === lastCode) return;
+          lastCode = value;
+          const keepScanning = onCode(value, result.getBarcodeFormat()) === false;
+          if (!keepScanning) stopScanner();
         } else if (error && !['NotFoundException','ChecksumException','FormatException'].includes(error.name)) {
           onError(error);
         }
