@@ -51,12 +51,17 @@ export function calculateTcpAnnualTax(input = {}) {
   }
   const bonusEligible = Boolean(input.earlyPayment);
   const bonus = bonusEligible ? taxBeforeBonus * TCP_TAX_RULES.earlyPaymentBonus : 0;
-  const netAnnualTax = Math.max(0, taxBeforeBonus - bonus);
+  // El incentivo solo se descuenta cuando el contribuyente ya cuenta con
+  // aprobación/documentación; nunca puede generar un impuesto negativo.
+  const taxAfterEarlyPaymentBonus = Math.max(0, taxBeforeBonus - bonus);
+  const netAnnualTax = Math.max(0, taxAfterEarlyPaymentBonus - approvedIncentiveCredit);
+  const appliedIncentiveCredit = taxAfterEarlyPaymentBonus - netAnnualTax;
   const credits = advances + withholdings;
   return {
     grossIncome, businessExpenses: expenses, documentedExpenses: documented,
     evidenceRatio, expenseDeductionAllowed, deductibleExpenses, otherDeductions,
     minimumExempt, taxableBase, breakdown, taxBeforeBonus, bonus,
+    approvedIncentiveCredit, appliedIncentiveCredit, taxAfterEarlyPaymentBonus,
     netAnnualTax, advances, withholdings, credits,
     balance: Math.max(0, netAnnualTax - credits),
     excessCredits: Math.max(0, credits - netAnnualTax),
