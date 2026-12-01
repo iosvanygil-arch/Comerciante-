@@ -14,3 +14,11 @@ test('rejects a damaged accounting section',()=>{const x=valid();delete x.book.j
 test('rejects duplicate product identifiers and SKUs',()=>{const x=valid();x.products.push({...x.products[0],id:'p2'});assert.throws(()=>validateBackupPayload(x),/SKU duplicados/);});
 test('rejects a catalog not represented in the accounting inventory',()=>{const x=valid();x.products[0].sku='SKU-OTHER';assert.throws(()=>validateBackupPayload(x),/no coincide/);});
 test('rejects negative stock and invalid costs',()=>{const x=valid();x.products[0].stock=-1;assert.throws(()=>validateBackupPayload(x),/inválidos/);});
+
+
+test('respaldo admite vendedores válidos y rechaza nombres duplicados',()=>{
+ const valid={...base(),sellers:[{id:'s1',name:'Ana',active:true,code:'V1'}]};
+ assert.equal(validateBackupPayload(valid),true);
+ assert.throws(()=>validateBackupPayload({...valid,sellers:[...valid.sellers,{id:'s2',name:' ana ',active:true}]}),/duplicados/);
+ assert.throws(()=>validateBackupPayload({...valid,sellers:'roto'}),/sección de vendedores/);
+});
