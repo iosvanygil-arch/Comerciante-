@@ -22,3 +22,15 @@ test('respaldo admite vendedores válidos y rechaza nombres duplicados',()=>{
  assert.throws(()=>validateBackupPayload({...payload,sellers:[...payload.sellers,{id:'s2',name:' ana ',active:true}]}),/duplicados/);
  assert.throws(()=>validateBackupPayload({...payload,sellers:'roto'}),/sección de vendedores/);
 });
+
+
+test('respaldo conserva cuentas y permisos válidos',()=>{
+ const admin={id:'u1',username:'admin',name:'Administrador',role:'admin',permissions:['dashboard.view'],passwordSalt:'salt',passwordHash:'hash',active:true};
+ assert.equal(validateBackupPayload({...valid(),users:[admin]}),true);
+});
+test('rechaza cuentas duplicadas o sin credenciales en el respaldo',()=>{
+ const admin={id:'u1',username:'admin',name:'Administrador',role:'admin',permissions:['dashboard.view'],passwordSalt:'salt',passwordHash:'hash',active:true};
+ assert.throws(()=>validateBackupPayload({...valid(),users:[admin,{...admin,id:'u2'}]}),/duplicados/);
+ const broken={...admin,id:'u3',username:'broken',passwordHash:undefined};
+ assert.throws(()=>validateBackupPayload({...valid(),users:[admin,broken]}),/Credenciales incompletas/);
+});
