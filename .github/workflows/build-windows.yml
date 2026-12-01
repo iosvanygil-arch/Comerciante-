@@ -6,7 +6,7 @@ on:
     paths:
       - 'package.json'
       - 'electron.cjs'
-      - 'app.js'
+      - 'app.js'\n      - 'break-even.js'\n      - 'break-even.test.js'\n      - 'premium.css'
       - 'ledger-excel.js'
       - 'ledger-excel.test.js'
       - 'accounting.js'
