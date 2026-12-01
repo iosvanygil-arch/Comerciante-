@@ -98,6 +98,10 @@ jobs:
         shell: bash
         run: |
           set -eu
+          test -s dist/sw.js
+        shell: bash
+        run: |
+          set -eu
           test -s dist/index.html
           find dist -type f -name '*.css' -print -quit | grep -q .
           grep -R -F -q --include='*.css' '.pos-category-tab' dist
