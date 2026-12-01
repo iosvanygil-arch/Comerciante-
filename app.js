@@ -48,6 +48,12 @@ function renderPosCatalog(){
  const categories=[...new Set(products.map(p=>String(p.category||'').trim()).filter(Boolean))].sort((x,y)=>x.localeCompare(y,'es'));
  filter.innerHTML='<option value="">Todas las categorías</option>'+categories.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('');
  if(categories.includes(previous))filter.value=previous;
+ const tabs=$('posCategoryTabs');
+ if(tabs){
+  const choices=['Todas',...categories];
+  tabs.innerHTML=choices.map((name,index)=>'<button type="button" class="pos-category-tab '+((index===0&&!filter.value)||(index>0&&filter.value===name)?'active':'')+'" data-pos-category="'+(index===0?'':esc(name))+'" aria-pressed="'+((index===0&&!filter.value)||(index>0&&filter.value===name))+'">'+esc(name)+'</button>').join('');
+  tabs.querySelectorAll('[data-pos-category]').forEach(button=>button.onclick=()=>{filter.value=button.dataset.posCategory;renderPosCatalog();});
+ }
  const category=filter.value,q=($('posSearch').value||'').trim().toLowerCase();
  const visible=products.filter(p=>(!category||String(p.category||'').trim()===category)&&(!q||[p.name,p.sku,p.barcode,p.qrValue].some(v=>String(v||'').toLowerCase().includes(q))));
  grid.innerHTML=visible.length?visible.map(p=>'<article class="pos-product-card"><button type="button" class="pos-product-image" data-pos-product="'+esc(p.id)+'" '+(Number(p.stock)<=0?'disabled':'')+' aria-label="Añadir '+esc(p.name)+'"><span class="pos-product-photo">'+(p.image?'<img loading="lazy" src="'+p.image+'" alt="'+esc(p.name)+'">':'<span class="pos-placeholder">▦</span>')+'</span><span class="pos-product-name">'+esc(p.name)+'</span></button><strong class="pos-product-price">'+money(p.price)+'</strong><small>Existencia: '+money(p.stock)+'</small><div class="pos-quick-qty"><label>Cant.<input type="number" min="0.0001" step="0.0001" max="'+Math.max(0,Number(p.stock)||0)+'" value="1" data-pos-qty="'+esc(p.id)+'" aria-label="Cantidad de '+esc(p.name)+'"></label><button type="button" class="primary" data-pos-add="'+esc(p.id)+'" '+(Number(p.stock)<=0?'disabled':'')+'>Añadir</button></div></article>').join(''):'<p class="muted">No hay artículos disponibles con ese filtro. Comprueba que estén registrados y tengan existencias.</p>';
