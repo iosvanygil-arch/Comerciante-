@@ -2,13 +2,10 @@ import ExcelJS from 'exceljs';
 
 export function prepareLedgerRows(book, { account = '', query = '' } = {}) {
   const needle = String(query || '').trim().toLocaleLowerCase('es');
-  const rows = [];
+  const allRows = [];
   for (const journal of book?.journal || []) {
     for (const line of journal.lines || []) {
-      if (account && line.account !== account) continue;
-      const haystack = String([journal.date, journal.doc, line.account, line.description || line.memo || ''].join(' ')).toLocaleLowerCase('es');
-      if (needle && !haystack.includes(needle)) continue;
-      rows.push({
+      allRows.push({
         date: String(journal.date || ''),
         document: String(journal.doc || ''),
         account: String(line.account || ''),
@@ -18,17 +15,25 @@ export function prepareLedgerRows(book, { account = '', query = '' } = {}) {
       });
     }
   }
-  rows.sort((a, b) => a.date.localeCompare(b.date) || a.document.localeCompare(b.document) || a.account.localeCompare(b.account, 'es'));
+  allRows.sort((a, b) => a.date.localeCompare(b.date) || a.document.localeCompare(b.document) || a.account.localeCompare(b.account, 'es'));
   const balances = new Map();
-  return rows.map(row => {
+  const withBalances = allRows.map(row => {
     const balance = (balances.get(row.account) || 0) + Math.round(row.debit * 100) - Math.round(row.credit * 100);
     balances.set(row.account, balance);
     return { ...row, balance: balance / 100, nature: balance > 0 ? 'Deudor' : balance < 0 ? 'Acreedor' : 'Saldado' };
+  });
+  return withBalances.filter(row => {
+    if (account && row.account !== account) return false;
+    const haystack = String([row.date, row.document, row.account, row.description].join(' ')).toLocaleLowerCase('es');
+    return !needle || haystack.includes(needle);
   });
 }
 
 export function buildLedgerWorkbook(book, options = {}) {
   const rows = prepareLedgerRows(book, options);
+  const completeRows = prepareLedgerRows(book);
+  const finalBalances = new Map();
+  for (const row of completeRows) finalBalances.set(row.account, row.balance);
   const workbook = new ExcelJS.Workbook();
   workbook.creator = 'COMERCIANTE';
   workbook.subject = 'Libro Mayor contable';
@@ -67,22 +72,20 @@ export function buildLedgerWorkbook(book, options = {}) {
   ];
   const groups = new Map();
   for (const row of rows) {
-    const item = groups.get(row.account) || { account: row.account, debit: 0, credit: 0, balance: 0 };
+    const item = groups.get(row.account) || { account: row.account, debit: 0, credit: 0 };
     item.debit += row.debit;
     item.credit += row.credit;
-    item.balance = row.balance;
     groups.set(row.account, item);
   }
   for (const item of [...groups.values()].sort((a, b) => a.account.localeCompare(b.account, 'es'))) {
+    item.balance = finalBalances.get(item.account) || 0;
     summary.addRow({ ...item, nature: item.balance > 0 ? 'Deudor' : item.balance < 0 ? 'Acreedor' : 'Saldado' });
   }
   const total = rows.reduce((acc, row) => ({ debit: acc.debit + row.debit, credit: acc.credit + row.credit }), { debit: 0, credit: 0 });
   summary.addRow({ account: 'TOTALES', debit: total.debit, credit: total.credit, balance: null, nature: '' });
-  for (const ws of [summary]) {
-    ws.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
-    ws.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF245B8F' } };
-    for (const col of ['B', 'C', 'D']) ws.getColumn(col).numFmt = '#,##0.00;[Red]-#,##0.00';
-  }
+  summary.getRow(1).font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  summary.getRow(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF245B8F' } };
+  for (const col of ['B', 'C', 'D']) summary.getColumn(col).numFmt = '#,##0.00;[Red]-#,##0.00';
   summary.getRow(summary.rowCount).font = { bold: true };
   return workbook;
 }
