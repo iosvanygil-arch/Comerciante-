@@ -41,7 +41,17 @@ const USERS_KEY='comerciante-users-v1';let users=(()=>{try{return JSON.parse(loc
 const saveUsers=()=>{validateUserList(users);localStorage.setItem(USERS_KEY,JSON.stringify(users));};
 const viewPermission={dashboard:'dashboard.view',products:'products.view',productForm:'products.manage',costSheets:'products.view',perishables:'products.view',invoices:'sales.view',sales:'sales.view',sellers:'sellers.view',purchases:'purchases.view',expenses:'expenses.view',reports:'reports.view',ledger:'ledger.view',tax:'tax.view',backup:'backup.manage',connections:'connections.manage',users:'users.manage'};
 const permNames={'dashboard.view':'Ver resumen','products.view':'Ver artículos','products.manage':'Administrar inventario','sales.view':'Ver ventas','sales.create':'Registrar ventas','sales.refund':'Anular/devolver ventas','sellers.view':'Ver vendedores','sellers.manage':'Administrar vendedores','purchases.view':'Ver compras','purchases.manage':'Registrar compras','expenses.view':'Ver gastos','expenses.manage':'Registrar gastos','cash.close':'Cerrar caja','reports.view':'Ver IPV e informes','ledger.view':'Ver libro mayor','tax.view':'Ver ONAT','backup.manage':'Gestionar copias','connections.manage':'Gestionar conexiones','users.manage':'Administrar usuarios'};
-function setAuthMode(setup){$('authTitle').textContent=setup?'Crear administrador principal':'Iniciar sesión';$('authHelp').textContent=setup?'Crea la cuenta que controlará todos los accesos.':'Introduce tu usuario y contraseña.';$('setupNameWrap').hidden=!setup;$('setupConfirmWrap').hidden=!setup;$('authSubmit').textContent=setup?'Crear administrador':'Entrar';$('authHint').textContent=setup?'Contraseña mínima: 10 caracteres. No existe clave predeterminada.':'';}
+function setAuthMode(setup){
+ $('authTitle').textContent=setup?'Crear administrador principal':'Iniciar sesión';
+ $('authHelp').textContent=setup?'Completa los cuatro campos para crear la cuenta que controlará todos los accesos.':'Introduce tu usuario y contraseña.';
+ $('setupNameWrap').hidden=!setup;$('setupConfirmWrap').hidden=!setup;
+ $('setupName').required=setup;$('authConfirm').required=setup;
+ $('authUsername').minLength=3;$('authUsername').maxLength=32;$('authUsername').pattern='[A-Za-z0-9._-]{3,32}';
+ $('authPassword').minLength=setup?10:0;
+ $('authPassword').autocomplete=setup?'new-password':'current-password';
+ $('authSubmit').textContent=setup?'Crear administrador':'Entrar';
+ $('authHint').textContent=setup?'Usuario: 3–32 caracteres (letras, números, punto, guion o guion bajo). Contraseña: mínimo 10 caracteres.':'';
+}
 function renderUserSellerOptions(selected=''){const el=$('newUserSeller');if(!el)return;el.innerHTML='<option value="">Selecciona el vendedor vinculado</option>'+sellers.filter(x=>x.active).map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');if(sellers.some(x=>x.id===selected&&x.active))el.value=selected;}
 function renderPermissionChecks(){ $('customPermissions').innerHTML='<b>Permisos personalizados</b><div class="permission-list">'+PERMISSIONS.map(p=>'<label class="checkline"><input type="checkbox" value="'+p+'"> '+permNames[p]+'</label>').join('')+'</div>'; }
 let editingUserId=null;
@@ -54,7 +64,31 @@ document.addEventListener('click',blockUnauthorized,true);document.addEventListe
 $('newUserRole').addEventListener('change',()=>{$('customPermissions').hidden=$('newUserRole').value!=='custom';$('newUserSellerWrap').hidden=$('newUserRole').value!=='seller';});renderPermissionChecks();renderUserSellerOptions();
 $('cancelUserEdit').addEventListener('click',resetUserForm);
 $('userForm').addEventListener('submit',async e=>{e.preventDefault();try{const role=$('newUserRole').value,username=$('newUsername').value.trim(),sellerId=$('newUserSeller').value,permissions=role==='custom'?[...$('customPermissions').querySelectorAll('input:checked')].map(x=>x.value):role==='admin'?[...PERMISSIONS]:[...(DEFAULT_ROLES[role]||[])];if(editingUserId){const u=users.find(x=>x.id===editingUserId);if(!u||u.id===currentUser?.id)throw new Error('No se puede editar esta sesión.');if(role==='custom'&&!permissions.length)throw new Error('Selecciona al menos un permiso para el rol personalizado.');if(role==='seller'&&!sellerId)throw new Error('Vincula esta cuenta con un vendedor activo.');const next={...u,name:$('newUserName').value.trim(),role,permissions,sellerId:role==='seller'?sellerId:null};if($('newUserPassword').value)Object.assign(next,await hashPassword($('newUserPassword').value));const index=users.findIndex(x=>x.id===editingUserId);users[index]=next;saveUsers();resetUserForm();renderUsers();alert('Usuario actualizado correctamente. Debe iniciar sesión nuevamente para aplicar los cambios.');}else{if(users.some(u=>u.username.toLowerCase()===username.toLowerCase()))throw new Error('Ese usuario ya existe.');if(role==='custom'&&!permissions.length)throw new Error('Selecciona al menos un permiso para el rol personalizado.');if(role==='seller'&&!sellerId)throw new Error('Vincula esta cuenta con un vendedor activo.');const cred=await hashPassword($('newUserPassword').value);users.push(makeUser({id:crypto.randomUUID(),username,name:$('newUserName').value,role,permissions,sellerId:role==='seller'?sellerId:undefined,...cred}));saveUsers();resetUserForm();renderUsers();alert('Usuario creado correctamente.');}}catch(err){alert(err.message);}});
-$('authForm').addEventListener('submit',async e=>{e.preventDefault();$('authError').textContent='';try{if(!users.length){if($('authPassword').value!==$('authConfirm').value)throw new Error('Las contraseñas no coinciden.');const cred=await hashPassword($('authPassword').value);const u=makeUser({id:crypto.randomUUID(),username:$('authUsername').value,name:$('setupName').value,role:'admin',permissions:[...PERMISSIONS],...cred});users=[u];saveUsers();currentUser=u;}else{const u=users.find(x=>x.username.toLowerCase()===$('authUsername').value.trim().toLowerCase()&&x.active);if(!u||!await verifyPassword($('authPassword').value,u))throw new Error('Usuario o contraseña incorrectos.');currentUser=u;}applyAccess();renderUsers();await load();}catch(err){$('authError').textContent=err.message;}});
+$('authForm').addEventListener('submit',async e=>{
+ e.preventDefault();const submit=$('authSubmit');$('authError').textContent='';
+ if(submit.disabled)return;submit.disabled=true;submit.textContent='Procesando…';
+ try{
+  const username=$('authUsername').value.trim(),password=$('authPassword').value;
+  if(!users.length){
+   const name=$('setupName').value.trim();
+   if(!name)throw new Error('Escribe el nombre del administrador.');
+   if(!/^[A-Za-z0-9._-]{3,32}$/.test(username))throw new Error('El usuario debe tener entre 3 y 32 caracteres: letras, números, punto, guion o guion bajo.');
+   if(password.length<10)throw new Error('La contraseña debe tener al menos 10 caracteres.');
+   if(password!==$('authConfirm').value)throw new Error('Las contraseñas no coinciden.');
+   if(!globalThis.crypto?.subtle)throw new Error('Este dispositivo no permite crear la clave segura. Actualiza Android System WebView y vuelve a abrir la aplicación.');
+   const cred=await hashPassword(password);
+   const u=makeUser({id:globalThis.crypto.randomUUID?crypto.randomUUID():Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join(''),username,name,role:'admin',permissions:[...PERMISSIONS],...cred});
+   users=[u];saveUsers();currentUser=u;
+  }else{
+   const u=users.find(x=>x.username.toLowerCase()===username.toLowerCase()&&x.active);
+   if(!u||!await verifyPassword(password,u))throw new Error('Usuario o contraseña incorrectos.');
+   currentUser=u;
+  }
+  applyAccess();renderUsers();
+  try{await load();}catch(loadError){console.error('COMERCIANTE: error al cargar los datos',loadError);alert('Acceso correcto. Algunos datos no pudieron cargarse: '+(loadError?.message||loadError));}
+ }catch(err){$('authError').textContent=err?.message||'No se pudo completar la configuración. Revisa los datos e inténtalo de nuevo.';}
+ finally{submit.disabled=false;submit.textContent=users.length?'Entrar':'Crear administrador';}
+});
 document.body.classList.add('locked');$('authGate').hidden=false;setAuthMode(!users.length);
 
 function view(name){if(!canOpenView(name)){alert('No tienes permiso para abrir este módulo.');return;}document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo(0,0);if(name==='products')renderProducts();if(name==='costSheets')renderCostSheetHistory();if(name==='perishables')renderPerishables();if(name==='invoices')renderInvoices();if(name==='sales')renderSales();if(name==='purchases')renderPurchases();if(name==='expenses')renderExpenses();if(name==='dashboard')renderDashboard();if(name==='ledger')renderLedger();if(name==='tax')renderTaxModule();if(name==='sellers')renderSellers();if(name==='users')renderUsers();}
