@@ -1,7 +1,7 @@
 export const STORE_REGISTRY_KEY = 'comerciante-stores-v1';
 export const ACTIVE_STORE_KEY = 'comerciante-active-store-v1';
 export const MAX_STORES = 3;
-const LEGACY_KEYS = ['comerciante-book','comerciante-sellers-v1','comerciante-cost-sheets-v1','comerciante-tax-profile-v1'];
+const LEGACY_KEYS = ['comerciante-book','comerciante-sellers-v1','comerciante-cost-sheets','comerciante-tcp-tax-profile'];
 
 export function normalizeStoreRegistry(value) {
   if (!value || !Array.isArray(value.stores)) return { version: 1, stores: [{ id: 'store-1', name: 'Tienda principal', createdAt: new Date(0).toISOString() }] };
