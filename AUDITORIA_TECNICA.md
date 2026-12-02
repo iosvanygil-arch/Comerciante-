@@ -31,3 +31,13 @@ Se inspeccionó el árbol completo del repositorio (43 archivos) y los módulos 
 
 ## No declarar terminado
 La compilación automatizada valida sintaxis, pruebas y empaquetado, pero no certifica funcionamiento físico. No se debe entregar el APK como versión final hasta resolver la firma estable, terminar la ejecución Android y probar instalación/actualización, escáner, impresión y conservación de datos en el dispositivo.
+
+
+## Ampliación de tres tiendas — 2 de diciembre de 2026
+- Se añadió registro local de hasta tres tiendas, selector y separación de libros contables, vendedores, fichas de costo y perfil tributario.
+- El catálogo de cada tienda usa una base IndexedDB independiente. Se añadió migración del catálogo antiguo a la base de la tienda principal para evitar que los artículos existentes queden invisibles.
+- Se añadieron pruebas de registro, límite y migración de claves de almacenamiento.
+- Hallazgo corregido: una cadena con saltos de línea escapados en `local-store.js` rompía la sintaxis; se corrigió.
+- Hallazgo corregido: el test de nombre duplicado se ejecutaba después del límite de tres y comprobaba el error equivocado; se cambió el orden de validación.
+- **Pendiente:** confirmar el resultado de las ejecuciones posteriores a estas correcciones, probar el cambio de tienda en navegador/Android, añadir permisos por tienda, informe consolidado, incluir registro de tiendas en copias y verificar la restauración multi-tienda.
+- La ampliación no está certificada hasta completar las pruebas automáticas y físicas.
