@@ -373,3 +373,18 @@ body.locked header,body.locked nav,body.locked main,body.locked footer{display:n
 #storeSelector{max-width:170px;min-width:110px;border:1px solid #c9def2;border-radius:12px;background:#f4f9ff;color:#173b60;padding:.62rem .7rem;font-weight:700}
 #addStore:disabled{opacity:.45;cursor:not-allowed}
 @media(max-width:600px){header{flex-wrap:wrap;gap:.5rem}#storeSelector{flex:1;min-width:120px}.store-switch-label{font-size:.72rem}}
+
+/* Correcciones Android: acceso usable con teclado abierto y pantallas compactas */
+.auth-gate{position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;background:linear-gradient(145deg,#eaf4ff,#d4eaff)}
+.auth-gate[hidden]{display:none!important}
+.auth-card{width:min(100%,460px);max-height:calc(100dvh - 28px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;margin:auto;padding:clamp(18px,5vw,30px);border-radius:22px;gap:13px}
+.auth-card h1{font-size:clamp(22px,6vw,30px);line-height:1.15}
+.auth-card label{min-width:0}
+.auth-card input{min-width:0;font-size:16px;min-height:46px}
+.auth-card button{min-height:48px;width:100%}
+#authError{overflow-wrap:anywhere;margin:0}
+@media(max-width:480px){.auth-gate{align-items:flex-start;padding-top:max(12px,env(safe-area-inset-top))}.auth-card{margin:auto 0;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:20px 17px;border-radius:18px}.auth-card .eyebrow{margin:0}.auth-card p{margin:4px 0}}
+@media(max-height:560px){.auth-gate{align-items:flex-start}.auth-card{margin:8px auto;max-height:calc(100dvh - 16px);padding:16px;gap:9px}.auth-card h1{font-size:22px}}
+html,body{min-height:100%;width:100%;overflow-x:hidden}
+img,svg,video,canvas{max-width:100%}
+@media(max-width:600px){header{min-width:0}header>*{min-width:0}main{width:100%;min-width:0}.view,.panel,.formgrid,.two{min-width:0}.two{grid-template-columns:minmax(0,1fr)}.sectionhead{flex-wrap:wrap}.sectionhead>div{min-width:0}.searchrow{min-width:0}.searchrow input{min-width:0}}
