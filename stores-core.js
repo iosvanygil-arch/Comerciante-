@@ -44,7 +44,7 @@ export function initializeStoreRegistry(storage) {
 export function addStore(registry, name, id = 'store-' + Date.now()) {
   const clean = String(name || '').trim();
   if (!clean) throw new Error('Escribe el nombre de la tienda.');
-  if (registry.stores.length >= MAX_STORES) throw new Error('COMERCIANTE permite administrar hasta 3 tiendas.');
   if (registry.stores.some(s => s.name.toLocaleLowerCase() === clean.toLocaleLowerCase())) throw new Error('Ya existe una tienda con ese nombre.');
+  if (registry.stores.length >= MAX_STORES) throw new Error('COMERCIANTE permite administrar hasta 3 tiendas.');
   return { version: 1, stores: [...registry.stores, { id, name: clean, createdAt: new Date().toISOString() }] };
 }
