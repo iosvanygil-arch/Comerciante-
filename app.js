@@ -10,19 +10,25 @@ import { downloadLedgerExcel } from './ledger-excel.js';
 import { calculateTcpAnnualTax, calculateTcpMonthlyTaxes, calculateTcpSocialSecurity, TCP_TAX_RULES } from './tax-core.js';
 import { registerTaxObligation, payTaxObligation } from './accounting.js';
 import { PERMISSIONS, ROLE_LABELS, DEFAULT_ROLES, can, validateUserList, hashPassword, verifyPassword, makeUser } from './roles-core.js';
+import { initializeStoreRegistry, addStore, STORE_REGISTRY_KEY, ACTIVE_STORE_KEY, scopedStoreKey } from './stores-core.js';
 
 const $ = id => document.getElementById(id);
-const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+function renderStoreSelector(){const select=$('storeSelector');if(!select)return;select.innerHTML=storeRegistry.stores.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');select.value=activeStoreId;select.disabled=storeRegistry.stores.length<2;const add=$('addStore');if(add)add.disabled=storeRegistry.stores.length>=3;}
+$('storeSelector')?.addEventListener('change',e=>{const next=e.target.value;if(!storeRegistry.stores.some(s=>s.id===next))return;if(!confirm('Cambiar de tienda. Se abrirán sus datos independientes. ¿Continuar?')){e.target.value=activeStoreId;return;}localStorage.setItem(ACTIVE_STORE_KEY,next);location.reload();});
+$('addStore')?.addEventListener('click',()=>{try{const name=prompt('Nombre de la nueva tienda (máximo 3 en total):');if(name===null)return;storeRegistry=addStore(storeRegistry,name);localStorage.setItem(STORE_REGISTRY_KEY,JSON.stringify(storeRegistry));const created=storeRegistry.stores[storeRegistry.stores.length-1];localStorage.setItem(ACTIVE_STORE_KEY,created.id);location.reload();}catch(err){alert(err.message);}});
+renderStoreSelector();
+
+const storeState = initializeStoreRegistry(localStorage);\nlet storeRegistry = storeState.registry;\nlet activeStoreId = storeState.activeId;\nglobalThis.__COMERCIANTE_STORE_ID__ = activeStoreId;\nconst storeGet = key => localStorage.getItem(scopedStoreKey(activeStoreId, key));\nconst storeSet = (key, value) => localStorage.setItem(scopedStoreKey(activeStoreId, key), value);\nconst today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 let products = [], currentImage = null, stopScan = null, scannerTarget = 'inventory';
 const SELLERS_KEY='comerciante-sellers-v1';
-let sellers=(()=>{try{const v=JSON.parse(localStorage.getItem(SELLERS_KEY)||'[]');return Array.isArray(v)?v:[];}catch{return [];}})();
-const saveSellers=()=>localStorage.setItem(SELLERS_KEY,JSON.stringify(sellers));
+let sellers=(()=>{try{const v=JSON.parse(storeGet(SELLERS_KEY)||'[]');return Array.isArray(v)?v:[];}catch{return [];}})();
+const saveSellers=()=>storeSet(SELLERS_KEY,JSON.stringify(sellers));
 function renderSellers(){const list=$('sellerList');if(!list)return;list.innerHTML=sellers.length?sellers.map(x=>'<article class="invoice-row"><div><b>'+esc(x.name)+'</b><small>'+esc(x.code||'Sin código')+' · '+(x.active?'Activo':'Inactivo')+'</small></div><button type="button" data-seller-toggle="'+esc(x.id)+'">'+(x.active?'Desactivar':'Activar')+'</button></article>').join(''):'<p class="muted">No hay vendedores registrados.</p>';document.querySelectorAll('[data-seller-toggle]').forEach(b=>b.onclick=()=>{const x=sellers.find(v=>v.id===b.dataset.sellerToggle);if(!x)return;x.active=!x.active;saveSellers();renderSellers();renderSellerOptions();});}
 function renderSellerOptions(){const el=$('posSeller');if(!el)return;const selected=el.value;const available=sellers.filter(x=>x.active&&(currentUser?.role!=='seller'||x.id===currentUser.sellerId));el.innerHTML='<option value="">Sin asignar</option>'+available.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('');if(currentUser?.role==='seller'){el.value=available.some(x=>x.id===currentUser.sellerId)?currentUser.sellerId:'';el.disabled=true;}else{el.disabled=false;if(available.some(x=>x.id===selected))el.value=selected;}}
 $('sellerForm')?.addEventListener('submit',e=>{e.preventDefault();const name=$('sellerName').value.trim(),code=$('sellerCode').value.trim();if(!name)return alert('Escribe el nombre del vendedor.');if(sellers.some(x=>x.name.toLocaleLowerCase()===name.toLocaleLowerCase()))return alert('Ya existe un vendedor con ese nombre.');if(code&&sellers.some(x=>x.code.toLocaleLowerCase()===code.toLocaleLowerCase()))return alert('Ese código ya está asignado.');sellers.push({id:crypto.randomUUID(),name,code,active:true,createdAt:new Date().toISOString()});saveSellers();e.target.reset();renderSellers();renderSellerOptions();renderUserSellerOptions();});
 
-let book = JSON.parse(localStorage.getItem('comerciante-book') || 'null') || createBook({date:today()});
-const saveBook = () => localStorage.setItem('comerciante-book', JSON.stringify(book));
+let book = JSON.parse(storeGet('comerciante-book') || 'null') || createBook({date:today()});
+const saveBook = () => storeSet('comerciante-book', JSON.stringify(book));
 const money = n => new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0));
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
@@ -173,7 +179,7 @@ function downloadBackup(file){const url=URL.createObjectURL(file),a=document.cre
 $('exportBackup').onclick=()=>downloadBackup(createBackupFile());
 $('connectionEmailBackup').onclick=()=>$('emailBackup').click();
 $('emailBackup').onclick=async()=>{const file=createBackupFile();try{if(navigator.share&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Respaldo COMERCIANTE',text:'Copia de seguridad de la base de datos COMERCIANTE. Guárdala en un lugar seguro.'});return;}downloadBackup(file);const subject=encodeURIComponent('Respaldo COMERCIANTE '+today()),body=encodeURIComponent('Adjunta a este correo el archivo COMERCIANTE-respaldo descargado. Conserva este respaldo en un lugar seguro.');window.location.href=`mailto:?subject=${subject}&body=${body}`;alert('Se descargó el respaldo. Adjunta el archivo descargado al correo que se abrió.');}catch(err){if(err.name!=='AbortError')alert('No se pudo compartir automáticamente. Usa «Descargar copia completa» y adjunta el archivo a un correo.');}};
-$('importBackup').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());validateBackupPayload(data);if(data.users!==undefined)validateUserList(data.users);if(!confirm('El respaldo pasó las comprobaciones básicas. Esto reemplazará el catálogo y los movimientos actuales. ¿Continuar?'))return;await replaceProductsLocal(data.products);products=data.products;book=data.book;saveBook();costSheets=Array.isArray(data.costSheets)?data.costSheets:[];localStorage.setItem(COST_SHEET_KEY,JSON.stringify(costSheets));sellers=Array.isArray(data.sellers)?data.sellers:[];saveSellers();if(Array.isArray(data.users)){validateUserList(data.users);users=data.users;saveUsers();renderUsers();}renderSellerOptions();renderSellers();renderCostSheetHistory();renderDashboard();alert('Copia restaurada correctamente.');}catch(err){alert('No se pudo restaurar: '+err.message)}e.target.value='';};
+$('importBackup').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const data=JSON.parse(await f.text());validateBackupPayload(data);if(data.users!==undefined)validateUserList(data.users);if(!confirm('El respaldo pasó las comprobaciones básicas. Esto reemplazará el catálogo y los movimientos actuales. ¿Continuar?'))return;await replaceProductsLocal(data.products);products=data.products;book=data.book;saveBook();costSheets=Array.isArray(data.costSheets)?data.costSheets:[];storeSet(COST_SHEET_KEY,JSON.stringify(costSheets));sellers=Array.isArray(data.sellers)?data.sellers:[];saveSellers();if(Array.isArray(data.users)){validateUserList(data.users);users=data.users;saveUsers();renderUsers();}renderSellerOptions();renderSellers();renderCostSheetHistory();renderDashboard();alert('Copia restaurada correctamente.');}catch(err){alert('No se pudo restaurar: '+err.message)}e.target.value='';};
 function updateScannedCode(value){
  $('manualCode').value=value;
  const found=findProductByScan(products,value);
@@ -219,20 +225,20 @@ $('scanPhoto').onchange=async e=>{
 
 /* Fichas de costo: almacenamiento separado, sin tocar el libro contable. */
 const COST_SHEET_KEY='comerciante-cost-sheets';
-let costSheets=(()=>{try{const value=JSON.parse(localStorage.getItem(COST_SHEET_KEY)||'[]');return Array.isArray(value)?value:[];}catch{return [];}})();
+let costSheets=(()=>{try{const value=JSON.parse(storeGet(COST_SHEET_KEY)||'[]');return Array.isArray(value)?value:[];}catch{return [];}})();
 const csFields={purchaseTotal:'csPurchase',transport:'csTransport',handling:'csHandling',packaging:'csPackaging',otherCosts:'csOther',yieldUnits:'csYield',targetMargin:'csMargin'};
 function costSheetInput(){const values={};for(const [key,id] of Object.entries(csFields))values[key]=Number($(id).value);return values;}
 function renderCostSheetCalculation(){try{const r=calculateCostSheet(costSheetInput());$('csTotal').textContent=money(r.totalCost);$('csUnitCost').textContent=money(r.unitCost);$('csSalePrice').textContent=money(r.salePrice);$('csProfit').textContent=money(r.unitProfit);$('csActualMargin').textContent=money(r.actualMargin)+' %';$('csError').hidden=true;return r;}catch(e){$('csError').textContent=e.message;$('csError').hidden=false;return null;}}
 function renderCostSheetHistory(){const box=$('costSheetHistory');if(!box)return;box.innerHTML=costSheets.length?costSheets.slice().reverse().map(x=>`<article class="cost-history"><div><b>${esc(x.name)}</b><small>${esc(x.code||'Sin código')} · ${esc(x.unit)} · ${esc(String(x.createdAt||'').slice(0,10))}</small></div><div><small>Costo unitario</small><strong>${money(x.unitCost)}</strong></div><div><small>Precio sugerido</small><strong>${money(x.salePrice)}</strong></div></article>`).join(''):'<p class="muted">Todavía no hay fichas guardadas.</p>';}
 Object.values(csFields).forEach(id=>$(id).addEventListener('input',renderCostSheetCalculation));
-$('costSheetForm').addEventListener('submit',e=>{e.preventDefault();try{const result=renderCostSheetCalculation();if(!result)return;const sheet=createCostSheet({name:$('csName').value,code:$('csCode').value,unit:$('csUnit').value,...costSheetInput()});costSheets.push(sheet);localStorage.setItem(COST_SHEET_KEY,JSON.stringify(costSheets));renderCostSheetHistory();alert('Ficha de costo guardada. No se modificó la contabilidad ni el inventario.');}catch(err){alert(err.message);}});
+$('costSheetForm').addEventListener('submit',e=>{e.preventDefault();try{const result=renderCostSheetCalculation();if(!result)return;const sheet=createCostSheet({name:$('csName').value,code:$('csCode').value,unit:$('csUnit').value,...costSheetInput()});costSheets.push(sheet);storeSet(COST_SHEET_KEY,JSON.stringify(costSheets));renderCostSheetHistory();alert('Ficha de costo guardada. No se modificó la contabilidad ni el inventario.');}catch(err){alert(err.message);}});
 $('costSheetForm').addEventListener('reset',()=>setTimeout(renderCostSheetCalculation,0));
 renderCostSheetCalculation();
 
 
 /* ONAT TCP: estimación fiscal y obligaciones registradas en el libro diario/mayor. */
 const TAX_PROFILE_KEY='comerciante-tcp-tax-profile';
-let taxProfile=(()=>{try{return JSON.parse(localStorage.getItem(TAX_PROFILE_KEY)||'{}')||{};}catch{return {};}})();
+let taxProfile=(()=>{try{return JSON.parse(storeGet(TAX_PROFILE_KEY)||'{}')||{};}catch{return {};}})();
 let lastTaxEstimate=null;
 function renderTaxModule(){
  const currentMonth=today().slice(0,7);
@@ -251,7 +257,7 @@ function renderTaxModule(){
  $('taxAdvances').value=((book.taxPayments||[]).filter(x=>x.code==='IRP-ANTICIPO'&&String(x.date||'').startsWith(year)).reduce((n,x)=>n+Number(x.value||0),0)/100).toFixed(2);
  renderTaxObligations();
 }
-$('saveTaxProfile').onclick=()=>{taxProfile={activity:$('taxActivity').value.trim()};localStorage.setItem(TAX_PROFILE_KEY,JSON.stringify(taxProfile));alert('Perfil tributario guardado.');};
+$('saveTaxProfile').onclick=()=>{taxProfile={activity:$('taxActivity').value.trim()};storeSet(TAX_PROFILE_KEY,JSON.stringify(taxProfile));alert('Perfil tributario guardado.');};
 $('taxAnnualForm').onsubmit=e=>{e.preventDefault();try{
  lastTaxEstimate=calculateTcpAnnualTax({grossIncome:Number($('taxGross').value),businessExpenses:Number($('taxExpenses').value),documentedExpenses:Number($('taxDocumented').value),otherDeductions:Number($('taxOtherDeductions').value),advances:Number($('taxAdvances').value),withholdings:Number($('taxWithholdings').value),approvedIncentiveCredit:Number($('taxApprovedIncentive').value),earlyPayment:$('taxEarlyBonus').checked});
  const r=lastTaxEstimate,el=$('taxAnnualResult');el.hidden=false;
