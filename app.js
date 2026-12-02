@@ -13,7 +13,7 @@ import { PERMISSIONS, ROLE_LABELS, DEFAULT_ROLES, can, validateUserList, hashPas
 import { initializeStoreRegistry, addStore, STORE_REGISTRY_KEY, ACTIVE_STORE_KEY, scopedStoreKey } from './stores-core.js';
 
 const $ = id => document.getElementById(id);
-function renderStoreSelector(){const select=$('storeSelector');if(!select)return;select.innerHTML=storeRegistry.stores.map(s=>'<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>').join('');select.value=activeStoreId;select.disabled=storeRegistry.stores.length<2;const add=$('addStore');if(add)add.disabled=storeRegistry.stores.length>=3;}
+function renderStoreSelector(){const select=$('storeSelector');if(!select)return;select.replaceChildren(...storeRegistry.stores.map(s=>{const option=document.createElement('option');option.value=s.id;option.textContent=s.name;return option;}));select.value=activeStoreId;select.disabled=storeRegistry.stores.length<2;const add=$('addStore');if(add)add.disabled=storeRegistry.stores.length>=3;}
 $('storeSelector')?.addEventListener('change',e=>{const next=e.target.value;if(!storeRegistry.stores.some(s=>s.id===next))return;if(!confirm('Cambiar de tienda. Se abrirán sus datos independientes. ¿Continuar?')){e.target.value=activeStoreId;return;}localStorage.setItem(ACTIVE_STORE_KEY,next);location.reload();});
 $('addStore')?.addEventListener('click',()=>{try{const name=prompt('Nombre de la nueva tienda (máximo 3 en total):');if(name===null)return;storeRegistry=addStore(storeRegistry,name);localStorage.setItem(STORE_REGISTRY_KEY,JSON.stringify(storeRegistry));const created=storeRegistry.stores[storeRegistry.stores.length-1];localStorage.setItem(ACTIVE_STORE_KEY,created.id);location.reload();}catch(err){alert(err.message);}});
 renderStoreSelector();
