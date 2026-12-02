@@ -388,3 +388,9 @@ body.locked header,body.locked nav,body.locked main,body.locked footer{display:n
 html,body{min-height:100%;width:100%;overflow-x:hidden}
 img,svg,video,canvas{max-width:100%}
 @media(max-width:600px){header{min-width:0}header>*{min-width:0}main{width:100%;min-width:0}.view,.panel,.formgrid,.two{min-width:0}.two{grid-template-columns:minmax(0,1fr)}.sectionhead{flex-wrap:wrap}.sectionhead>div{min-width:0}.searchrow{min-width:0}.searchrow input{min-width:0}}
+
+/* Splash de marca: aparece antes del acceso y respeta áreas seguras Android */
+.brand-splash{position:fixed;inset:0;z-index:10010;display:grid;place-items:center;padding:18px;background:#08264a;opacity:1;visibility:visible;transition:opacity .35s ease,visibility .35s ease}
+.brand-splash img{display:block;width:min(100%,920px);max-height:82dvh;object-fit:contain;border-radius:18px;box-shadow:0 18px 55px #0005}
+.brand-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
+@media(max-width:600px){.brand-splash{padding:12px}.brand-splash img{width:100%;max-height:72dvh;border-radius:12px}}
