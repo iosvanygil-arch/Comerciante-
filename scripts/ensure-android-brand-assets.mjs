@@ -43,7 +43,7 @@ styles = styles.replace(theme, (_all, open, body, close) => {
     '<item name="android:windowSplashScreenIconBackgroundColor">@color/splash_background</item>'
   ];
   let next = body;
-  for (const item of items) if (!next.includes(item)) next += '\\n        ' + item;
+  for (const item of items) if (!next.includes(item)) next += '\n        ' + item;
   return open + next + close;
 });
 await writeFile(stylesPath, styles, 'utf8');
