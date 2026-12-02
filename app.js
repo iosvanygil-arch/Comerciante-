@@ -22,7 +22,8 @@ const storeSet = (key, value) => localStorage.setItem(scopedStoreKey(activeStore
 function renderStoreSelector(){const select=$('storeSelector');if(!select)return;select.replaceChildren(...storeRegistry.stores.map(s=>{const option=document.createElement('option');option.value=s.id;option.textContent=s.name;return option;}));select.value=activeStoreId;select.disabled=storeRegistry.stores.length<2;const add=$('addStore');if(add)add.disabled=storeRegistry.stores.length>=3;}
 $('storeSelector')?.addEventListener('change',e=>{const next=e.target.value;if(!storeRegistry.stores.some(s=>s.id===next))return;if(!confirm('Cambiar de tienda. Se abrirán sus datos independientes. ¿Continuar?')){e.target.value=activeStoreId;return;}localStorage.setItem(ACTIVE_STORE_KEY,next);location.reload();});
 $('addStore')?.addEventListener('click',()=>{try{const name=prompt('Nombre de la nueva tienda (máximo 3 en total):');if(name===null)return;storeRegistry=addStore(storeRegistry,name);localStorage.setItem(STORE_REGISTRY_KEY,JSON.stringify(storeRegistry));const created=storeRegistry.stores[storeRegistry.stores.length-1];localStorage.setItem(ACTIVE_STORE_KEY,created.id);location.reload();}catch(err){alert(err.message);}});
-renderStoreSelector();\nconst today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+renderStoreSelector();
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
 let products = [], currentImage = null, stopScan = null, scannerTarget = 'inventory';
 const SELLERS_KEY='comerciante-sellers-v1';
 let sellers=(()=>{try{const v=JSON.parse(storeGet(SELLERS_KEY)||'[]');return Array.isArray(v)?v:[];}catch{return [];}})();
