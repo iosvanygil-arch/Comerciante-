@@ -1,11 +1,13 @@
 const DB_NAME = 'comerciante-local';
-const DB_VERSION = 1;\n// Cada tienda usa su propia base IndexedDB para aislar inventarios.
+const DB_VERSION = 1;
+// Cada tienda usa su propia base IndexedDB para aislar inventarios.
 const STORE = 'products';
 
 function openDb() {
   return new Promise((resolve, reject) => {
     if (!globalThis.indexedDB) return reject(new Error('IndexedDB no está disponible en este navegador'));
-    const storeId = globalThis.__COMERCIANTE_STORE_ID__ || 'store-1';\n    const request = indexedDB.open(DB_NAME + '-' + storeId, DB_VERSION);
+    const storeId = globalThis.__COMERCIANTE_STORE_ID__ || 'store-1';
+    const request = indexedDB.open(DB_NAME + '-' + storeId, DB_VERSION);
     request.onupgradeneeded = () => {
       const db = request.result;
       if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE, { keyPath: 'id' });
