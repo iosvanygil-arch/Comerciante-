@@ -4,8 +4,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#08264a",
-  "theme_color": "#08264a",
+  "background_color": "#f8fcff",
+  "theme_color": "#087ad9",
   "description": "Gestión comercial y contable local.",
   "icons": [
     {
