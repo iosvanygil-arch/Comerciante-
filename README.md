@@ -14,6 +14,13 @@ Aplicación local-first para Android y Windows. El identificador de aplicación 
 - Copias completas exportables/restaurables.
 - Módulo auxiliar de estimación tributaria TCP.
 
+## Administración de hasta tres tiendas
+- Se añadió un selector para crear y alternar entre un máximo de tres tiendas.
+- El libro contable, vendedores, fichas de costo, perfil tributario y catálogo IndexedDB se separan por tienda.
+- La primera tienda migra los datos anteriores del sistema para conservar el negocio existente.
+- Las credenciales de usuarios siguen siendo compartidas; la asignación de permisos y acceso independiente por tienda está pendiente.
+- El informe consolidado de las tres tiendas y el respaldo/restauración del conjunto de tiendas están pendientes.
+
 ## Datos y funcionamiento local
 - El catálogo se almacena en IndexedDB.
 - Libro contable, usuarios, vendedores y otras preferencias se almacenan localmente en el dispositivo.
