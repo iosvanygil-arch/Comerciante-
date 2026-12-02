@@ -59,6 +59,9 @@ jobs:
       - name: Crear proyecto Android
         run: npx cap add android
 
+      - name: Aplicar icono nativo Tienda E-shopping
+        run: node scripts/ensure-android-brand-assets.mjs
+
       - name: Fijar identidad y versión Android
         shell: bash
         env:
