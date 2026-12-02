@@ -22,7 +22,7 @@ const adaptive = `<?xml version="1.0" encoding="utf-8"?>
 const files = new Map([
   ['android/app/src/main/res/drawable/ic_launcher_foreground.xml', foreground],
   ['android/app/src/main/res/drawable/ic_launcher_monochrome.xml', monochrome],
-  ['android/app/src/main/res/values/ic_launcher_background.xml', `<?xml version="1.0" encoding="utf-8"?>\n<resources><color name="ic_launcher_background">#08264A</color></resources>\n`],
+  ['android/app/src/main/res/values/ic_launcher_background.xml', ['<?xml version="1.0" encoding="utf-8"?>','<resources><color name="ic_launcher_background">#08264A</color></resources>',''].join(String.fromCharCode(10))],
   ['android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml', adaptive],
   ['android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml', adaptive]
 ]);
