@@ -34,17 +34,16 @@ for (const [path, content] of files) {
 
 const stylesPath = 'android/app/src/main/res/values/styles.xml';
 let styles = await readFile(stylesPath, 'utf8');
-const theme = /(<style\\s+name="AppTheme\\.NoActionBar"[^>]*>)([\\s\\S]*?)(<\\/style>)/;
-if (!theme.test(styles)) throw new Error('No se encontró AppTheme.NoActionBar; se cancela para no generar una APK con splash incorrecto.');
-styles = styles.replace(theme, (_all, open, body, close) => {
-  const items = [
-    '<item name="android:windowSplashScreenBackground">@color/splash_background</item>',
-    '<item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>',
-    '<item name="android:windowSplashScreenIconBackgroundColor">@color/splash_background</item>'
-  ];
-  let next = body;
-  for (const item of items) if (!next.includes(item)) next += '\n        ' + item;
-  return open + next + close;
-});
+const start = styles.indexOf('<style name="AppTheme.NoActionBar"');
+const end = start >= 0 ? styles.indexOf('</style>', start) : -1;
+if (start < 0 || end < 0) throw new Error('No se encontró AppTheme.NoActionBar; se cancela para no generar una APK con splash incorrecto.');
+let themeBlock = styles.slice(start, end);
+const items = [
+  '<item name="android:windowSplashScreenBackground">@color/splash_background</item>',
+  '<item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>',
+  '<item name="android:windowSplashScreenIconBackgroundColor">@color/splash_background</item>'
+];
+for (const item of items) if (!themeBlock.includes(item)) themeBlock += '\n        ' + item;
+styles = styles.slice(0, start) + themeBlock + styles.slice(end);
 await writeFile(stylesPath, styles, 'utf8');
 console.log('Icono oficial de Tienda E-shopping y pantalla nativa de arranque configurados.');
