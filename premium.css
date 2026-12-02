@@ -366,3 +366,10 @@ header .brand-mark{width:42px;height:42px;object-fit:contain;border-radius:12px;
 @media(max-width:600px){.brand-cover{margin:0 0 15px;border-radius:16px}.brand-cover>img{max-height:none}.brand-cover-caption{left:8px;bottom:8px;padding:6px 9px}.brand-cover-caption span{display:none}}
 
 body.locked header,body.locked nav,body.locked main,body.locked footer{display:none!important}.auth-gate{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:22px;background:linear-gradient(145deg,#eaf5ff,#d4eaff)}.auth-gate[hidden]{display:none}.auth-card{width:min(100%,460px);padding:30px;border:1px solid #d2e6f8;border-radius:24px;background:#fff;box-shadow:0 20px 60px rgba(10,65,120,.18);display:grid;gap:15px}.auth-card h1{margin:0;color:#073b78}.auth-card label{display:grid;gap:7px;font-weight:650;color:#24486b}.auth-card input{width:100%;padding:13px;border:1px solid #cbddec;border-radius:12px;background:#fbfdff}.auth-card button{padding:14px;border-radius:12px}#logoutButton{margin-left:8px;border-radius:12px;padding:9px 12px}.permission-grid{padding:14px;border:1px solid #dceaf6;border-radius:14px;background:#f6fbff}.permission-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px;margin-top:10px}.permission-list .checkline{font-size:13px}
+
+
+/* Selector para operar hasta tres tiendas independientes */
+.store-switch-label{font-size:.78rem;font-weight:700;color:#42617f;align-self:center}
+#storeSelector{max-width:170px;min-width:110px;border:1px solid #c9def2;border-radius:12px;background:#f4f9ff;color:#173b60;padding:.62rem .7rem;font-weight:700}
+#addStore:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:600px){header{flex-wrap:wrap;gap:.5rem}#storeSelector{flex:1;min-width:120px}.store-switch-label{font-size:.72rem}}
