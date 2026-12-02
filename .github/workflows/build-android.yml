@@ -62,6 +62,14 @@ jobs:
       - name: Aplicar icono nativo Tienda E-shopping
         run: node scripts/ensure-android-brand-assets.mjs
 
+      - name: Verificar recursos del icono Android
+        shell: bash
+        run: |
+          set -eu
+          test -s android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+          test -s android/app/src/main/res/drawable/ic_launcher_foreground.xml
+          test -s android/app/src/main/res/values/ic_launcher_background.xml
+
       - name: Fijar identidad y versión Android
         shell: bash
         env:
