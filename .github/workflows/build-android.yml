@@ -69,6 +69,9 @@ jobs:
           test -s android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
           test -s android/app/src/main/res/drawable/ic_launcher_foreground.xml
           test -s android/app/src/main/res/values/ic_launcher_background.xml
+          grep -Fq 'windowSplashScreenBackground' android/app/src/main/res/values/styles.xml
+          grep -Fq 'windowSplashScreenAnimatedIcon' android/app/src/main/res/values/styles.xml
+          grep -Fq '#EAF4FF' android/app/src/main/res/values/ic_launcher_background.xml
 
       - name: Fijar identidad y versión Android
         shell: bash
