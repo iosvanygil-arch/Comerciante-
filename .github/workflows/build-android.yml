@@ -102,10 +102,10 @@ jobs:
         shell: bash
         run: |
           set -eu
-          test -s android/app/src/main/res/drawable-port-mdpi-v4/splash.png
+          test -s android/app/src/main/res/drawable-port-mdpi/splash.png
           python - <<'PY'
           from PIL import Image
-          p='android/app/src/main/res/drawable-port-mdpi-v4/splash.png'
+          p='android/app/src/main/res/drawable-port-mdpi/splash.png'
           im=Image.open(p).convert('RGB')
           assert im.size == (320, 480), im.size
           assert len(im.resize((30,30)).getcolors(900) or []) >= 20
