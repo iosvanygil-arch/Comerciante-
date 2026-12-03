@@ -93,6 +93,25 @@ jobs:
       - name: Sincronizar archivos Android
         run: npx cap sync android
 
+      - name: Aplicar portada oficial a las pantallas nativas
+        run: |
+          python -m pip install --quiet pillow cairosvg
+          python scripts/create-android-splash.py
+
+      - name: Verificar portada dentro de recursos Android
+        shell: bash
+        run: |
+          set -eu
+          test -s android/app/src/main/res/drawable-port-mdpi-v4/splash.png
+          python - <<'PY'
+          from PIL import Image
+          p='android/app/src/main/res/drawable-port-mdpi-v4/splash.png'
+          im=Image.open(p).convert('RGB')
+          assert im.size == (320, 480), im.size
+          assert len(im.resize((30,30)).getcolors(900) or []) >= 20
+          print('Portada oficial verificada en splash Android')
+          PY
+
       - name: Compilar APK de depuración
         working-directory: android
         run: |
