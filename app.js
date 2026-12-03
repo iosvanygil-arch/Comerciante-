@@ -15,9 +15,9 @@ import { initializeStoreRegistry, addStore, STORE_REGISTRY_KEY, ACTIVE_STORE_KEY
 const $ = id => document.getElementById(id);
 const brandSplash=$('brandSplash');
 if(brandSplash){
- const hideBrandSplash=()=>{brandSplash.classList.add('is-hidden');window.setTimeout(()=>brandSplash.remove(),450);};
- if(document.readyState==='complete')window.setTimeout(hideBrandSplash,1100);
- else window.addEventListener('load',()=>window.setTimeout(hideBrandSplash,1100),{once:true});
+ const enterButton=$('enterFromSplash');
+ const hideBrandSplash=()=>{brandSplash.classList.add('is-hidden');window.setTimeout(()=>brandSplash.remove(),350);};
+ enterButton?.addEventListener('click',hideBrandSplash,{once:true});
 }
 const storeState = initializeStoreRegistry(localStorage);
 let storeRegistry = storeState.registry;
