@@ -43,6 +43,7 @@ const saveBook = () => storeSet('comerciante-book', JSON.stringify(book));
 const money = n => new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0));
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+const AUTH_ENABLED_KEY='comerciante-auth-enabled-v1';const authEnabled=()=>localStorage.getItem(AUTH_ENABLED_KEY)==='1';
 const USERS_KEY='comerciante-users-v1';let users=(()=>{try{return JSON.parse(localStorage.getItem(USERS_KEY)||'[]')}catch{return []}})();let currentUser=null;
 const saveUsers=()=>{validateUserList(users);localStorage.setItem(USERS_KEY,JSON.stringify(users));};
 const viewPermission={dashboard:'dashboard.view',products:'products.view',productForm:'products.manage',costSheets:'products.view',perishables:'products.view',invoices:'sales.view',sales:'sales.view',sellers:'sellers.view',purchases:'purchases.view',expenses:'expenses.view',reports:'reports.view',ledger:'ledger.view',tax:'tax.view',backup:'backup.manage',connections:'connections.manage',users:'users.manage'};
@@ -64,7 +65,28 @@ let editingUserId=null;
 function resetUserForm(){editingUserId=null;$('userForm').reset();$('newUsername').disabled=false;$('newUserPassword').required=true;$('newUserPassword').minLength=10;$('userFormTitle').textContent='Crear usuario';$('userSubmit').textContent='Crear usuario';$('cancelUserEdit').hidden=true;$('newUserRole').dispatchEvent(new Event('change'));}
 function renderUsers(){const el=$('userList');if(!el)return;el.innerHTML=users.map(u=>'<article class="invoice-row"><div><b>'+esc(u.name)+'</b><small>@'+esc(u.username)+' · '+ROLE_LABELS[u.role]+' · '+(u.active?'Activo':'Inactivo')+' · '+u.permissions.length+' permisos</small></div><div class="actions"><button type="button" data-user-edit="'+esc(u.id)+'" '+(u.id===currentUser?.id?'disabled':'')+'>Editar</button><button type="button" data-user-toggle="'+esc(u.id)+'" '+(u.id===currentUser?.id?'disabled':'')+'>'+(u.active?'Desactivar':'Activar')+'</button></div></article>').join('')||'<p class="muted">No hay usuarios.</p>';document.querySelectorAll('[data-user-edit]').forEach(b=>b.onclick=()=>{const u=users.find(x=>x.id===b.dataset.userEdit);if(!u||u.id===currentUser?.id)return;editingUserId=u.id;$('newUserName').value=u.name;$('newUsername').value=u.username;$('newUsername').disabled=true;$('newUserRole').value=u.role;$('newUserPassword').value='';$('newUserPassword').required=false;$('newUserPassword').minLength=0;$('userFormTitle').textContent='Editar usuario · '+u.username;$('userSubmit').textContent='Guardar cambios';$('cancelUserEdit').hidden=false;$('newUserRole').dispatchEvent(new Event('change'));renderUserSellerOptions(u.sellerId||'');$('customPermissions').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=u.permissions.includes(c.value));$('userForm').scrollIntoView({behavior:'smooth',block:'start'});});document.querySelectorAll('[data-user-toggle]').forEach(b=>b.onclick=()=>{const u=users.find(x=>x.id===b.dataset.userToggle);if(!u)return;if(u.role==='admin'&&u.active&&users.filter(x=>x.role==='admin'&&x.active).length===1)return alert('No puedes desactivar el último administrador.');u.active=!u.active;saveUsers();renderUsers();});}
 function canOpenView(name){return name==='reports'?(can(currentUser,'reports.view')||can(currentUser,'cash.close')):(!viewPermission[name]||can(currentUser,viewPermission[name]));}
-function applyAccess(){document.body.classList.remove('locked');$('authGate').hidden=true;document.querySelectorAll('.nav').forEach(b=>{b.hidden=!canOpenView(b.dataset.view);});let label=$('currentSession');if(!label){label=document.createElement('span');label.id='currentSession';label.className='pill';$('connection').replaceWith(label);const out=document.createElement('button');out.id='logoutButton';out.type='button';out.textContent='Cerrar sesión';document.querySelector('header').append(out);out.onclick=()=>{currentUser=null;document.body.classList.add('locked');$('authGate').hidden=false;$('authPassword').value='';$('authUsername').value='';setAuthMode(false);};}label.textContent=currentUser.name+' · '+ROLE_LABELS[currentUser.role];}
+function applyAccess(){
+ document.body.classList.remove('locked');$('authGate').hidden=true;
+ document.querySelectorAll('.nav').forEach(b=>{b.hidden=!canOpenView(b.dataset.view);});
+ let label=$('currentSession');
+ if(!label){label=document.createElement('span');label.id='currentSession';label.className='pill';$('connection').replaceWith(label);}
+ let action=$('securityAction');
+ if(!action){action=document.createElement('button');action.id='securityAction';action.type='button';document.querySelector('header').append(action);}
+ if(authEnabled()){
+  action.textContent='Cerrar sesión';
+  action.onclick=()=>{currentUser=null;document.body.classList.add('locked');$('authGate').hidden=false;$('authPassword').value='';$('authUsername').value='';setAuthMode(false);};
+  label.textContent=currentUser.name+' · '+ROLE_LABELS[currentUser.role];
+ }else{
+  label.textContent='Acceso local sin contraseña';
+  action.textContent='Activar contraseña';
+  action.onclick=()=>{localStorage.setItem(AUTH_ENABLED_KEY,'1');currentUser=null;if(authEnabled()){
+ document.body.classList.add('locked');$('authGate').hidden=false;setAuthMode(!users.length);
+}else{
+ currentUser={id:'local-owner',username:'local',name:'Administrador local',role:'admin',permissions:[...PERMISSIONS],active:true};
+ applyAccess();
+}$('authPassword').value='';$('authUsername').value='';$('setupName').value='';};
+ }
+}
 function blockUnauthorized(e){if(!currentUser)return;const t=e.target.closest('button,input[type=submit],form');if(!t)return;let p=null;const sec=t.closest('.view');if(t.matches('form'))p=({userForm:'users.manage',sellerForm:'sellers.manage',productEditor:'products.manage',purchaseForm:'purchases.manage',expenseForm:'expenses.manage',costSheetForm:'products.manage',taxObligationForm:'tax.view',taxAnnualForm:'tax.view',taxMonthlyForm:'tax.view',taxSocialForm:'tax.view'})[t.id]||null;else if(['newProduct','deleteProduct','makeQr','makeBar','scanForm','scanOpen'].includes(t.id))p='products.manage';else if(t.id==='completeSale'||t.id==='scanSale'||t.id==='clearCart')p='sales.create';else if(t.id==='runReport')p=can(currentUser,'reports.view')?'reports.view':'cash.close';else if(t.id==='saveClosing')p='cash.close';else if(t.dataset.userToggle||t.dataset.userEdit)p='users.manage';else if(t.dataset.sellerToggle)p='sellers.manage';else if(['exportBackup','importBackup','emailBackup'].includes(t.id))p='backup.manage';else if(t.dataset.view)p=viewPermission[t.dataset.view];else if(t.dataset.go)p=viewPermission[t.dataset.go];if(!p&&sec)p=viewPermission[sec.id];if(p&&!can(currentUser,p)){e.preventDefault();e.stopImmediatePropagation();alert('Tu usuario no tiene permiso para realizar esta acción.');}}
 document.addEventListener('click',blockUnauthorized,true);document.addEventListener('submit',blockUnauthorized,true);
 $('newUserRole').addEventListener('change',()=>{$('customPermissions').hidden=$('newUserRole').value!=='custom';$('newUserSellerWrap').hidden=$('newUserRole').value!=='seller';});renderPermissionChecks();renderUserSellerOptions();
