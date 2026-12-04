@@ -394,3 +394,5 @@ img,svg,video,canvas{max-width:100%}
 .brand-splash img{display:block;width:min(100%,920px);max-height:82dvh;object-fit:contain;border-radius:18px;box-shadow:0 18px 55px #0005}
 .brand-splash.is-hidden{opacity:0;visibility:hidden;pointer-events:none}
 @media(max-width:600px){.brand-splash{padding:12px}.brand-splash img{width:100%;max-height:72dvh;border-radius:12px}}
+
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}.settings-card{display:flex;align-items:flex-start;gap:14px;padding:20px;border:1px solid #dce9f5;border-radius:18px}.settings-card h2{margin:0 0 7px;color:#245f91;font-size:17px}.settings-card p{margin:0 0 14px;line-height:1.5}.settings-card button{min-height:44px}.settings-icon{display:grid;place-items:center;flex:0 0 44px;height:44px;border-radius:13px;background:#eaf4ff;font-size:22px}#settingsSecurityState{display:block;margin-top:9px}@media(max-width:600px){.settings-card{padding:16px}.settings-card button{width:100%}}
