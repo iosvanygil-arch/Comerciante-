@@ -117,7 +117,7 @@ $('authForm').addEventListener('submit',async e=>{
  }catch(err){$('authError').textContent=err?.message||'No se pudo completar la configuración. Revisa los datos e inténtalo de nuevo.';}
  finally{submit.disabled=false;submit.textContent=users.length?'Entrar':'Crear administrador';}
 });
-document.body.classList.add('locked');$('authGate').hidden=false;setAuthMode(!users.length);
+if(authEnabled()){document.body.classList.add('locked');$('authGate').hidden=false;setAuthMode(!users.length);}else{currentUser={id:'local-owner',username:'local',name:'Administrador local',role:'admin',permissions:[...PERMISSIONS],active:true};applyAccess();load().catch(err=>{console.error('COMERCIANTE: no se pudieron cargar los datos locales',err);alert('No se pudieron cargar algunos datos: '+(err?.message||err));});}
 
 function view(name){if(!canOpenView(name)){alert('No tienes permiso para abrir este módulo.');return;}document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo(0,0);if(name==='products')renderProducts();if(name==='costSheets')renderCostSheetHistory();if(name==='perishables')renderPerishables();if(name==='invoices')renderInvoices();if(name==='sales')renderSales();if(name==='purchases')renderPurchases();if(name==='expenses')renderExpenses();if(name==='dashboard')renderDashboard();if(name==='ledger')renderLedger();if(name==='tax')renderTaxModule();if(name==='sellers')renderSellers();if(name==='users')renderUsers();}
 document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.view)));
