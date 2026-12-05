@@ -43,7 +43,7 @@ const saveBook = () => storeSet('comerciante-book', JSON.stringify(book));
 const money = n => new Intl.NumberFormat('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n||0));
 const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const AUTH_ENABLED_KEY='comerciante-auth-enabled-v1';const authEnabled=()=>localStorage.getItem(AUTH_ENABLED_KEY)==='1';
+const AUTH_ENABLED_KEY='comerciante-auth-enabled-v1';const AUTH_DEFAULT_OFF_MIGRATION='comerciante-auth-default-off-v1';if(localStorage.getItem(AUTH_DEFAULT_OFF_MIGRATION)!=='1'){localStorage.setItem(AUTH_ENABLED_KEY,'0');localStorage.setItem(AUTH_DEFAULT_OFF_MIGRATION,'1');}const authEnabled=()=>localStorage.getItem(AUTH_ENABLED_KEY)==='1';
 const USERS_KEY='comerciante-users-v1';let users=(()=>{try{return JSON.parse(localStorage.getItem(USERS_KEY)||'[]')}catch{return []}})();let currentUser=null;
 const saveUsers=()=>{validateUserList(users);localStorage.setItem(USERS_KEY,JSON.stringify(users));};
 const viewPermission={dashboard:'dashboard.view',products:'products.view',productForm:'products.manage',costSheets:'products.view',perishables:'products.view',invoices:'sales.view',sales:'sales.view',sellers:'sellers.view',purchases:'purchases.view',expenses:'expenses.view',reports:'reports.view',ledger:'ledger.view',tax:'tax.view',backup:'backup.manage',connections:'connections.manage',users:'users.manage',settings:'users.manage'};
