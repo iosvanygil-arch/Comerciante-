@@ -410,3 +410,42 @@ img,svg,video,canvas{max-width:100%}
 
 /* Contador físico de efectivo para cierre de caja */
 .cash-count-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:9px}.cash-count-row{display:grid;grid-template-columns:1fr 88px auto;align-items:center;gap:9px;padding:10px 12px;border:1px solid #dce8f4;border-radius:12px;background:#fbfdff}.cash-count-row span{font-weight:700;color:#28577f}.cash-count-row input{width:100%;min-width:0;text-align:center}.cash-count-row output{font-size:12px;text-align:right;font-variant-numeric:tabular-nums;color:#52657b}.cash-count-total{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:16px;border-radius:14px;background:#eaf4ff;color:#174d7b}.cash-count-total strong{font-size:clamp(21px,4vw,30px);font-variant-numeric:tabular-nums}@media(max-width:420px){.cash-count-grid{grid-template-columns:1fr}.cash-count-row{grid-template-columns:1fr 72px}.cash-count-row output{grid-column:1/-1;text-align:right}}
+
+
+/* Navegación lateral fija: módulos fuera de la barra superior */
+:root{--sidebar-width:238px}
+#sideNavigation{
+ position:fixed;left:0;top:0;bottom:0;z-index:60;
+ width:var(--sidebar-width);height:100dvh;padding:20px 13px 24px;
+ display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;
+ gap:7px;overflow-x:hidden;overflow-y:auto;
+ background:linear-gradient(180deg,#f1f8ff 0%,#fff 42%,#f6faff 100%);
+ border-right:1px solid #d8e7f4;box-shadow:8px 0 28px rgba(35,95,147,.07);
+ scrollbar-width:thin;scrollbar-color:#c5dced transparent
+}
+#sideNavigation .nav{
+ display:flex;align-items:center;justify-content:flex-start;flex:0 0 auto;
+ width:100%;min-height:44px;padding:11px 14px;text-align:left;
+ white-space:normal;border:1px solid transparent;border-radius:12px;
+ color:#48647d;font-size:13px;font-weight:750
+}
+#sideNavigation .nav.active{
+ color:#1e6198;background:linear-gradient(135deg,#e5f2ff,#d6eaff);
+ border-color:#c9e0f4;box-shadow:inset 3px 0 0 #4b91c8
+}
+header{margin-left:var(--sidebar-width);width:calc(100% - var(--sidebar-width))}
+main{margin-left:var(--sidebar-width);width:calc(100% - var(--sidebar-width));max-width:none;padding-left:clamp(18px,3vw,42px);padding-right:clamp(18px,3vw,42px)}
+.sidebar-toggle{display:none;align-items:center;gap:8px;padding:9px 12px;background:#fff;border:1px solid #cfe1f0;color:#245b8f}
+@media(max-width:760px){
+ header{margin-left:0;width:100%;padding-left:12px;padding-right:12px}
+ main{margin-left:0;width:100%;padding:16px 12px 42px}
+ .sidebar-toggle{display:inline-flex;order:0;flex:0 0 auto}
+ #sideNavigation{top:0;bottom:0;left:0;width:min(82vw,270px);height:100dvh;
+  padding:76px 13px 22px;transform:translateX(-105%);transition:transform .22s ease;
+  box-shadow:12px 0 34px rgba(24,58,89,.18)}
+ body.sidebar-open #sideNavigation{transform:translateX(0)}
+ body.sidebar-open:after{content:"";position:fixed;inset:0;z-index:55;background:rgba(17,43,67,.34)}
+ body.sidebar-open{overflow:hidden}
+ #sideNavigation .nav{min-height:46px;font-size:13px}
+}
+@media(prefers-reduced-motion:reduce){#sideNavigation{transition:none}}
