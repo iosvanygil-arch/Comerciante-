@@ -1,5 +1,6 @@
 // Catálogo de productos local-first. La imagen se conserva como Blob/DataURL en la base local.
 import { BrowserMultiFormatReader } from '@zxing/browser';
+import { Capacitor } from '@capacitor/core';
 import * as zxingModule from '@zxing/library';
 const zxingLibrary = zxingModule.default ?? zxingModule;
 const { BarcodeFormat, DecodeHintType } = zxingLibrary;
@@ -58,9 +59,7 @@ export function validateImageFile(file) {
 // que falta en numerosos Android WebView. La cámara solo se activa tras acción del usuario.
 // Escáner nativo Android con ZXing; ZXing Browser queda como respaldo web/escritorio.
 export async function startCameraScanner(video, onCode, onError = () => {}) {
-  const native = globalThis.Capacitor;
-  const isAndroid = /Android/i.test(navigator.userAgent) &&
-    (native?.isNativePlatform?.() || native?.getPlatform?.() === 'android');
+  const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
   if (isAndroid) {
     try {
       const { CapacitorBarcodeScanner } = await import('@capacitor/barcode-scanner');
