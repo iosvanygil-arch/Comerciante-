@@ -1,4 +1,4 @@
-name: COMERCIANTE - APK Android desde el diseño actual
+name: COMERCIANTE - APK Android con escáner nativo
 
 on:
   push:
@@ -28,6 +28,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
+          # Sin caché npm: este repositorio no mantiene package-lock.json
 
       - name: Preparar Java
         uses: actions/setup-java@v4
