@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { Capacitor } from '@capacitor/core';
 import { CapacitorBarcodeScanner } from '@capacitor/barcode-scanner';
+// Android usa el escáner nativo ZXing para evitar las limitaciones de cámara del WebView.
 import JsBarcode from 'jsbarcode';
 import { calculateCostSheet, createCostSheet } from './cost-sheet.js';
 import { calculateBreakEven } from './break-even.js';
