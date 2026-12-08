@@ -56,71 +56,71 @@ export function validateImageFile(file) {
 
 // Escaneo multiplataforma con ZXing: evita depender de BarcodeDetector,
 // que falta en numerosos Android WebView. La cámara solo se activa tras acción del usuario.
+// Escáner nativo Android con ZXing; ZXing Browser queda como respaldo web/escritorio.
 export async function startCameraScanner(video, onCode, onError = () => {}) {
+  const native = globalThis.Capacitor;
+  const isAndroid = /Android/i.test(navigator.userAgent) &&
+    (native?.isNativePlatform?.() || native?.getPlatform?.() === 'android');
+  if (isAndroid) {
+    try {
+      const { CapacitorBarcodeScanner } = await import('@capacitor/barcode-scanner');
+      const result = await CapacitorBarcodeScanner.scanBarcode({
+        hint: 17,
+        cameraDirection: 1,
+        scanOrientation: 1,
+        scanInstructions: 'Enfoca el código QR o de barras',
+        scanText: 'Cancelar',
+        android: { scanningLibrary: 'zxing' }
+      });
+      const value = String(result?.ScanResult ?? '').trim();
+      if (!value) throw new Error('No se detectó ningún código. Enfoca el código completo y prueba con más luz.');
+      onCode(value, result?.format ?? 'UNKNOWN');
+      return () => {};
+    } catch (error) {
+      const message = String(error?.message ?? '');
+      if (/cancel|dismiss|closed/i.test(message)) return () => {};
+      onError(error);
+      throw new Error(message || 'No se pudo iniciar el escáner nativo de Android.');
+    }
+  }
   if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
-    throw new Error('Este Android no permite abrir la cámara en directo dentro de esta versión. Se necesita una compilación compatible con cámara WebView.');
+    throw new Error('No está disponible la cámara web. En Android instala la APK con el lector nativo.');
   }
   const reader = makeReader();
-  let controls = null;
-  let stream = null;
-  let stopped = false;
-  let lastCode = '';
+  let controls = null, stream = null, stopped = false, lastCode = '';
   const stopScanner = () => {
     stopped = true;
     try { controls?.stop(); } catch {}
     try { video.pause(); } catch {}
     try { stream?.getTracks?.().forEach(track => track.stop()); } catch {}
-    try {
-      const active = video.srcObject;
-      active?.getTracks?.().forEach(track => track.stop());
-    } catch {}
+    try { video.srcObject?.getTracks?.().forEach(track => track.stop()); } catch {}
     video.srcObject = null;
   };
   try {
     video.setAttribute('playsinline', '');
     video.setAttribute('autoplay', '');
     video.muted = true;
-    // Solicitar permiso primero permite conocer los nombres reales de las cámaras.
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: false,
-      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
+    stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720} } });
+    if (stopped) { stream.getTracks().forEach(track=>track.stop()); return stopScanner; }
+    stream.getTracks().forEach(track=>track.stop()); stream=null;
+    const cameras=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
+    if (!cameras.length) throw new Error('No se encontró ninguna cámara de vídeo.');
+    const rear=cameras.find(d=>/back|rear|environment|trasera|posterior/i.test(d.label));
+    controls=await reader.decodeFromVideoDevice(rear?.deviceId||cameras[cameras.length-1].deviceId,video,(result,error)=>{
+      if(stopped)return;
+      if(result){const value=result.getText();if(!value||value===lastCode)return;lastCode=value;if(onCode(value,result.getBarcodeFormat())!==false)stopScanner();}
+      else if(error&&!['NotFoundException','ChecksumException','FormatException'].includes(error.name))onError(error);
     });
-    if (stopped) { stream.getTracks().forEach(track => track.stop()); return stopScanner; }
-    stream.getTracks().forEach(track => track.stop());
-    stream = null;
-    const devices = await navigator.mediaDevices.enumerateDevices();
-    const cameras = devices.filter(device => device.kind === 'videoinput');
-    if (!cameras.length) throw new Error('Android concedió el permiso, pero no se encontró ninguna cámara de vídeo.');
-    const rearCamera = cameras.find(device => /back|rear|environment|trasera|posterior/i.test(device.label));
-    const selectedCamera = rearCamera || cameras[cameras.length - 1];
-    controls = await reader.decodeFromVideoDevice(
-      selectedCamera.deviceId,
-      video,
-      (result, error) => {
-        if (stopped) return;
-        if (result) {
-          const value = result.getText();
-          if (!value || value === lastCode) return;
-          lastCode = value;
-          const keepScanning = onCode(value, result.getBarcodeFormat()) === false;
-          if (!keepScanning) stopScanner();
-        } else if (error && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(error.name)) {
-          onError(error);
-        }
-      }
-    );
-    await video.play().catch(() => {});
+    await video.play().catch(()=>{});
     return stopScanner;
-  } catch (error) {
+  } catch(error) {
     stopScanner();
-    const name = error?.name || '';
-    const message = name === 'NotAllowedError' || name === 'PermissionDeniedError'
-      ? 'Android bloqueó el permiso de cámara. Activa Cámara en Ajustes > Aplicaciones > COMERCIANTE > Permisos y vuelve a abrir el escáner.'
-      : name === 'NotFoundError' || name === 'NotFoundException'
-        ? 'No se encontró una cámara trasera disponible.'
-        : name === 'NotReadableError'
-          ? 'La cámara está ocupada por otra aplicación. Cierra Cámara/WhatsApp y vuelve a intentarlo.'
-          : (error?.message || 'No se pudo iniciar el lector de códigos en directo.');
+    const name=error?.name||'';
+    const message=name==='NotAllowedError'||name==='PermissionDeniedError'
+      ? 'Android bloqueó el permiso de cámara. Activa Cámara en Ajustes > Aplicaciones > COMERCIANTE > Permisos.'
+      : name==='NotFoundError' ? 'No se encontró una cámara trasera disponible.'
+      : name==='NotReadableError' ? 'La cámara está ocupada por otra aplicación. Ciérrala y vuelve a intentarlo.'
+      : (error?.message||'No se pudo iniciar el lector de códigos.');
     throw new Error(message);
   }
 }
