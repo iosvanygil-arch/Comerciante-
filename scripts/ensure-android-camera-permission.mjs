@@ -12,4 +12,18 @@ if (!xml.includes('android.permission.CAMERA')) {
     xml.slice(application);
   await writeFile(path, xml);
 }
+// El escáner ZXing nativo requiere Android API 26 o superior.
+const gradlePath = 'android/variables.gradle';
+try {
+  let gradle = await readFile(gradlePath, 'utf8');
+  if (/minSdkVersion\\s*=\\s*\\d+/.test(gradle)) {
+    gradle = gradle.replace(/minSdkVersion\\s*=\\s*\\d+/, 'minSdkVersion = 26');
+  } else {
+    throw new Error('No se encontró minSdkVersion en variables.gradle');
+  }
+  await writeFile(gradlePath, gradle);
+  console.log('minSdkVersion configurado en 26 para ZXing nativo');
+} catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+}
 console.log('Permiso CAMERA configurado en AndroidManifest.xml');
