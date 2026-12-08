@@ -16,8 +16,8 @@ if (!xml.includes('android.permission.CAMERA')) {
 const gradlePath = 'android/variables.gradle';
 try {
   let gradle = await readFile(gradlePath, 'utf8');
-  if (/minSdkVersion\\s*=\\s*\\d+/.test(gradle)) {
-    gradle = gradle.replace(/minSdkVersion\\s*=\\s*\\d+/, 'minSdkVersion = 26');
+  if (/minSdkVersion\s*=\s*\d+/.test(gradle)) {
+    gradle = gradle.replace(/minSdkVersion\s*=\s*\d+/, 'minSdkVersion = 26');
   } else {
     throw new Error('No se encontró minSdkVersion en variables.gradle');
   }
