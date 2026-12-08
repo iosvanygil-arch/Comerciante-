@@ -56,7 +56,7 @@ export function validateImageFile(file) {
   return true;
 }
 
-// Escaneo nativo Android con ZXing y respaldo ZXing Browser para web/escritorio.
+// Escaneo nativo Android con ML Kit y respaldo ZXing Browser para web/escritorio.
 export async function startCameraScanner(video, onCode, onError = () => {}) {
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
   let stopped = false;
@@ -81,7 +81,7 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
           scanButton: true,
           scanText: 'Escanear',
           cancelButtonAccessibilityLabel: 'Cancelar escaneo',
-          android: { scanningLibrary: 'zxing' }
+          android: { scanningLibrary: 'mlkit' }
         });
         if (stopped) break;
         const value = String(result?.ScanResult ?? '').trim();
