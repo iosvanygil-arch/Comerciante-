@@ -1,6 +1,7 @@
 // Catálogo de productos local-first. La imagen se conserva como Blob/DataURL en la base local.
 import { BrowserMultiFormatReader } from '@zxing/browser';
 import { Capacitor } from '@capacitor/core';
+import { CapacitorBarcodeScanner } from '@capacitor/barcode-scanner';
 import * as zxingModule from '@zxing/library';
 const zxingLibrary = zxingModule.default ?? zxingModule;
 const { BarcodeFormat, DecodeHintType } = zxingLibrary;
@@ -55,73 +56,101 @@ export function validateImageFile(file) {
   return true;
 }
 
-// Escaneo multiplataforma con ZXing: evita depender de BarcodeDetector,
-// que falta en numerosos Android WebView. La cámara solo se activa tras acción del usuario.
-// Escáner nativo Android con ZXing; ZXing Browser queda como respaldo web/escritorio.
+// Escaneo nativo Android con ZXing y respaldo ZXing Browser para web/escritorio.
 export async function startCameraScanner(video, onCode, onError = () => {}) {
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
-  if (isAndroid) {
-    try {
-      const { CapacitorBarcodeScanner } = await import('@capacitor/barcode-scanner');
-      const result = await CapacitorBarcodeScanner.scanBarcode({
-        hint: 17,
-        cameraDirection: 1,
-        scanOrientation: 1,
-        scanInstructions: 'Enfoca el código QR o de barras',
-        scanText: 'Cancelar',
-        android: { scanningLibrary: 'zxing' }
-      });
-      const value = String(result?.ScanResult ?? '').trim();
-      if (!value) throw new Error('No se detectó ningún código. Enfoca el código completo y prueba con más luz.');
-      onCode(value, result?.format ?? 'UNKNOWN');
-      return () => {};
-    } catch (error) {
-      const message = String(error?.message ?? '');
-      if (/cancel|dismiss|closed/i.test(message)) return () => {};
-      onError(error);
-      // Si el lector nativo no está disponible en este Android, continuar con ZXing
-      // dentro del WebView. Así no se cae al selector de fotos como única alternativa.
-    }
-  }
-  if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
-    throw new Error('No está disponible la cámara web. En Android instala la APK con el lector nativo.');
-  }
-  const reader = makeReader();
-  let controls = null, stream = null, stopped = false, lastCode = '';
+  let stopped = false;
   const stopScanner = () => {
     stopped = true;
-    try { controls?.stop(); } catch {}
-    try { video.pause(); } catch {}
-    try { stream?.getTracks?.().forEach(track => track.stop()); } catch {}
-    try { video.srcObject?.getTracks?.().forEach(track => track.stop()); } catch {}
-    video.srcObject = null;
+    try { video?.pause?.(); } catch {}
+    try { video?.srcObject?.getTracks?.().forEach(track => track.stop()); } catch {}
+    if (video) video.srcObject = null;
   };
+
+  if (isAndroid) {
+    try {
+      // El plugin nativo cierra su pantalla después de cada lectura.
+      // Si el código no está en el inventario, vuelve a abrir el lector
+      // para permitir escanear otro sin salir del flujo.
+      while (!stopped) {
+        const result = await CapacitorBarcodeScanner.scanBarcode({
+          hint: 17,
+          cameraDirection: 1,
+          scanOrientation: 3,
+          scanInstructions: 'Centra el código completo y espera la lectura',
+          scanButton: true,
+          scanText: 'Escanear',
+          cancelButtonAccessibilityLabel: 'Cancelar escaneo',
+          android: { scanningLibrary: 'zxing' }
+        });
+        if (stopped) break;
+        const value = String(result?.ScanResult ?? '').trim();
+        if (!value) break; // El usuario canceló o cerró el lector.
+        const accepted = onCode(value, result?.format ?? 'UNKNOWN');
+        if (accepted !== false) break;
+      }
+      return stopScanner;
+    } catch (error) {
+      if (stopped || /cancel|dismiss|closed/i.test(String(error?.message ?? ''))) return stopScanner;
+      // Algunos WebView/dispositivos no registran el plugin nativo.
+      // En ese caso se intenta el lector continuo ZXing del navegador.
+      onError(error);
+    }
+  }
+
+  if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
+    throw new Error('No está disponible la cámara. Comprueba el permiso de cámara de COMERCIANTE.');
+  }
+
+  const reader = makeReader();
+  let controls = null, stream = null, lastCode = '';
   try {
     video.setAttribute('playsinline', '');
     video.setAttribute('autoplay', '');
     video.muted = true;
-    stream = await navigator.mediaDevices.getUserMedia({ audio:false, video:{ facingMode:{ideal:'environment'}, width:{ideal:1280}, height:{ideal:720} } });
-    if (stopped) { stream.getTracks().forEach(track=>track.stop()); return stopScanner; }
-    stream.getTracks().forEach(track=>track.stop()); stream=null;
-    const cameras=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');
-    if (!cameras.length) throw new Error('No se encontró ninguna cámara de vídeo.');
-    const rear=cameras.find(d=>/back|rear|environment|trasera|posterior/i.test(d.label));
-    controls=await reader.decodeFromVideoDevice(rear?.deviceId||cameras[cameras.length-1].deviceId,video,(result,error)=>{
-      if(stopped)return;
-      if(result){const value=result.getText();if(!value||value===lastCode)return;lastCode=value;if(onCode(value,result.getBarcodeFormat())!==false)stopScanner();}
-      else if(error&&!['NotFoundException','ChecksumException','FormatException'].includes(error.name))onError(error);
+
+    // Solicita permiso primero; después libera la cámara para que ZXing
+    // pueda abrir el dispositivo trasero con sus propios controles.
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }
     });
-    await video.play().catch(()=>{});
+    if (stopped) { stream.getTracks().forEach(track => track.stop()); return stopScanner; }
+    stream.getTracks().forEach(track => track.stop());
+    stream = null;
+
+    const cameras = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+    if (!cameras.length) throw new Error('No se encontró ninguna cámara de vídeo.');
+    const rear = cameras.find(d => /back|rear|environment|trasera|posterior/i.test(d.label));
+    controls = await reader.decodeFromVideoDevice(
+      rear?.deviceId || cameras[cameras.length - 1].deviceId,
+      video,
+      (result, error) => {
+        if (stopped) return;
+        if (result) {
+          const value = String(result.getText?.() ?? '').trim();
+          if (!value || value === lastCode) return;
+          lastCode = value;
+          if (onCode(value, result.getBarcodeFormat?.() ?? 'UNKNOWN') !== false) stopScanner();
+        } else if (error && !['NotFoundException', 'ChecksumException', 'FormatException'].includes(error.name)) {
+          onError(error);
+        }
+      }
+    );
+    await video.play().catch(() => {});
     return stopScanner;
-  } catch(error) {
+  } catch (error) {
     stopScanner();
-    const name=error?.name||'';
-    const message=name==='NotAllowedError'||name==='PermissionDeniedError'
-      ? 'Android bloqueó el permiso de cámara. Activa Cámara en Ajustes > Aplicaciones > COMERCIANTE > Permisos.'
-      : name==='NotFoundError' ? 'No se encontró una cámara trasera disponible.'
-      : name==='NotReadableError' ? 'La cámara está ocupada por otra aplicación. Ciérrala y vuelve a intentarlo.'
-      : (error?.message||'No se pudo iniciar el lector de códigos.');
+    const name = error?.name || '';
+    const message = name === 'NotAllowedError' || name === 'PermissionDeniedError'
+      ? 'Android bloqueó el permiso de cámara. Actívalo en Ajustes > Aplicaciones > COMERCIANTE > Permisos.'
+      : name === 'NotFoundError' ? 'No se encontró una cámara trasera disponible.'
+      : name === 'NotReadableError' ? 'La cámara está ocupada por otra aplicación. Ciérrala y vuelve a intentarlo.'
+      : (error?.message || 'No se pudo iniciar el lector de códigos.');
     throw new Error(message);
+  } finally {
+    try { controls?.stop?.(); } catch {}
+    try { stream?.getTracks?.().forEach(track => track.stop()); } catch {}
   }
 }
 
