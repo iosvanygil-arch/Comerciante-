@@ -79,7 +79,8 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
       const message = String(error?.message ?? '');
       if (/cancel|dismiss|closed/i.test(message)) return () => {};
       onError(error);
-      throw new Error(message || 'No se pudo iniciar el escáner nativo de Android.');
+      // Si el lector nativo no está disponible en este Android, continuar con ZXing
+      // dentro del WebView. Así no se cae al selector de fotos como única alternativa.
     }
   }
   if (!navigator.mediaDevices?.getUserMedia || !navigator.mediaDevices?.enumerateDevices) {
