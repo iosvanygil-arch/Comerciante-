@@ -1,4 +1,6 @@
 import QRCode from 'qrcode';
+import { Capacitor } from '@capacitor/core';
+import { CapacitorBarcodeScanner } from '@capacitor/barcode-scanner';
 import JsBarcode from 'jsbarcode';
 import { calculateCostSheet, createCostSheet } from './cost-sheet.js';
 import { calculateBreakEven } from './break-even.js';
@@ -263,7 +265,43 @@ function updateScannedCode(value){
  $('scanStatus').textContent=found?'Artículo encontrado: '+found.name+'. Pulsa «Buscar artículo».':scannerTarget==='sales'?'Código no registrado. Vuelve a enfocar o selecciona un artículo del catálogo.':'Código leído, pero no está registrado. Puedes crear la ficha con este código.';
 }
 async function openScanner(target='inventory'){
- scannerTarget=target;$('scanner').hidden=false;$('manualCode').value='';$('createScannedProduct').hidden=true;$('scanStatus').textContent='Solicitando cámara…';
+ scannerTarget=target;
+ $('manualCode').value='';
+ $('createScannedProduct').hidden=true;
+ // En Android APK se utiliza el lector nativo ZXing, no la cámara del WebView.
+ if(Capacitor.isNativePlatform()){
+  $('scanner').hidden=true;
+  $('scanStatus').textContent='Abriendo lector nativo…';
+  try{
+   const result=await CapacitorBarcodeScanner.scanBarcode({
+    hint:17,
+    cameraDirection:1,
+    scanOrientation:1,
+    scanInstructions:'Centra el código QR o de barras dentro del marco',
+    scanButton:true,
+    scanText:'Escanear',
+    android:{scanningLibrary:'zxing'}
+   });
+   const value=String(result?.ScanResult??'').trim();
+   if(!value){$('scanStatus').textContent='Escaneo cancelado. Puedes volver a intentarlo.';return;}
+   updateScannedCode(value);
+   const found=findProductByScan(products,value);
+   if(found){
+    if(scannerTarget==='sales'){view('sales');addToCart(found);}
+    else editProduct(found.id);
+    return;
+   }
+   if(scannerTarget==='inventory')$('createScannedProduct').hidden=false;
+   $('scanner').hidden=false;
+   $('scanStatus').textContent='Código detectado: '+value+'. '+(scannerTarget==='sales'?'No existe en el catálogo.':'Puedes crear la ficha del artículo.');
+  }catch(e){
+   $('scanner').hidden=false;
+   $('scanStatus').textContent=e?.message||'No se pudo iniciar el escáner nativo. Comprueba el permiso de cámara.';
+  }
+  return;
+ }
+ $('scanner').hidden=false;
+ $('scanStatus').textContent='Solicitando cámara…';
  try{
   stopScan=await startCameraScanner($('camera'),(value,format)=>{
    const found=findProductByScan(products,value);
