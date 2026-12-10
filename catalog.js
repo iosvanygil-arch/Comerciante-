@@ -186,9 +186,10 @@ function prepareBarcodeImages(source, rotation) {
   ctx.translate(canvas.width / 2, canvas.height / 2);
   ctx.rotate(rotation * Math.PI / 180);
   ctx.drawImage(source, -w / 2, -h / 2, w, h);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
   const variants = [canvas.toDataURL('image/png')];
 
-  const pixels = ctx.getImageData(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const data = pixels.data;
   let min = 255, max = 0;
   for (let i = 0; i < data.length; i += 4) {
@@ -210,7 +211,9 @@ function prepareBarcodeImages(source, rotation) {
     const value = threshold[i] >= 155 ? 255 : 0;
     threshold[i] = threshold[i + 1] = threshold[i + 2] = value;
   }
-  ctx.putImageData(new ImageData(threshold, canvas.width, canvas.height), 0, 0);
+  const binary = ctx.createImageData(canvas.width, canvas.height);
+  binary.data.set(threshold);
+  ctx.putImageData(binary, 0, 0);
   variants.push(canvas.toDataURL('image/png'));
   return variants;
 }
