@@ -81,7 +81,7 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
           scanButton: true,
           scanText: 'Escanear',
           cancelButtonAccessibilityLabel: 'Cancelar escaneo',
-          android: { scanningLibrary: 'mlkit' }
+          android: { scanningLibrary: 'zxing' }
         });
         if (stopped) break;
         const value = String(result?.ScanResult ?? '').trim();
@@ -154,21 +154,97 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
   }
 }
 
-// Lector de códigos desde una fotografía: alternativa cuando Android WebView bloquea getUserMedia.
+// Lector de fotografías reforzado: amplía, mejora contraste y prueba las cuatro orientaciones.
+async function loadPhotoImage(file) {
+  if (typeof createImageBitmap === 'function') {
+    try { return await createImageBitmap(file); } catch {}
+  }
+  return await new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const image = new Image();
+    image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+    image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No se pudo abrir la fotografía.')); };
+    image.src = url;
+  });
+}
+
+function prepareBarcodeImages(source, rotation) {
+  const sw = source.width || source.videoWidth;
+  const sh = source.height || source.videoHeight;
+  if (!sw || !sh) throw new Error('La fotografía no contiene una imagen válida.');
+  const scale = Math.min(3, 2400 / Math.max(sw, sh));
+  const w = Math.max(1, Math.round(sw * scale));
+  const h = Math.max(1, Math.round(sh * scale));
+  const rotated = rotation % 180 !== 0;
+  const canvas = document.createElement('canvas');
+  canvas.width = rotated ? h : w;
+  canvas.height = rotated ? w : h;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  if (!ctx) throw new Error('No se pudo preparar la fotografía para leer el código.');
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.translate(canvas.width / 2, canvas.height / 2);
+  ctx.rotate(rotation * Math.PI / 180);
+  ctx.drawImage(source, -w / 2, -h / 2, w, h);
+  const variants = [canvas.toDataURL('image/png')];
+
+  const pixels = ctx.getImageData(-canvas.width / 2, -canvas.height / 2, canvas.width, canvas.height);
+  const data = pixels.data;
+  let min = 255, max = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    const gray = Math.round(data[i] * .299 + data[i + 1] * .587 + data[i + 2] * .114);
+    data[i] = data[i + 1] = data[i + 2] = gray;
+    if (gray < min) min = gray;
+    if (gray > max) max = gray;
+  }
+  const range = Math.max(1, max - min);
+  for (let i = 0; i < data.length; i += 4) {
+    const contrast = Math.max(0, Math.min(255, Math.round((data[i] - min) * 255 / range)));
+    data[i] = data[i + 1] = data[i + 2] = contrast;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  variants.push(canvas.toDataURL('image/png'));
+
+  const threshold = new Uint8ClampedArray(data);
+  for (let i = 0; i < threshold.length; i += 4) {
+    const value = threshold[i] >= 155 ? 255 : 0;
+    threshold[i] = threshold[i + 1] = threshold[i + 2] = value;
+  }
+  ctx.putImageData(new ImageData(threshold, canvas.width, canvas.height), 0, 0);
+  variants.push(canvas.toDataURL('image/png'));
+  return variants;
+}
+
 export async function decodeImageFile(file) {
-  if (!file || !/^image\//.test(file.type)) throw new Error('Selecciona una fotografía JPG, PNG o WEBP.');
-  const url = URL.createObjectURL(file);
+  if (!file || !/^image\\/(jpeg|png|webp|gif|bmp)$/i.test(file.type)) {
+    throw new Error('Selecciona una fotografía JPG, PNG, WEBP o BMP.');
+  }
+  if (file.size > 16 * 1024 * 1024) throw new Error('La fotografía supera el límite de 16 MB.');
+  let image;
   try {
-    const reader = makeReader();
-    const result = await reader.decodeFromImageUrl(url);
-    const value = result?.getText?.();
-    if (!value) throw new Error('No se detectó ningún QR o código de barras. Acerca el código y vuelve a intentarlo.');
-    return value;
+    image = await loadPhotoImage(file);
+    const attempts = [];
+    for (const rotation of [0, 90, 180, 270]) {
+      for (const dataUrl of prepareBarcodeImages(image, rotation)) attempts.push(dataUrl);
+    }
+    let lastError;
+    for (const dataUrl of attempts) {
+      try {
+        const reader = makeReader();
+        const result = await reader.decodeFromImageUrl(dataUrl);
+        const value = String(result?.getText?.() ?? '').trim();
+        if (value) return value;
+      } catch (error) {
+        lastError = error;
+      }
+    }
+    throw new Error(lastError?.message || 'No se encontró un código legible.');
   } catch (error) {
-    if (error?.message?.includes('No se detectó')) throw error;
-    throw new Error('No se pudo leer la imagen. Prueba con más luz, enfoque el código completo o introdúcelo manualmente.');
+    if (error?.message?.includes('supera el límite')) throw error;
+    if (error?.message?.includes('Selecciona')) throw error;
+    throw new Error('No se pudo leer el código de esta fotografía. Usa una imagen nítida, sin reflejos, con el código completo y ocupa buena parte de la foto. También puedes introducir los números manualmente.');
   } finally {
-    URL.revokeObjectURL(url);
+    try { image?.close?.(); } catch {}
   }
 }
 
