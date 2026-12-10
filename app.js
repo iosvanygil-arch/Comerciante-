@@ -280,7 +280,7 @@ async function openScanner(target='inventory'){
     if(scannerTarget==='sales')addToCart(found);else editProduct(found.id);
     return true;
    }
-   return false;
+   return true; // Un código desconocido también se acepta para poder crear su ficha.
   },err=>{$('scanStatus').textContent=err.message;});
   if(!$('manualCode').value)$('scanStatus').textContent='Cámara activa. Enfoca el código completo.';
  }catch(e){$('scanStatus').textContent=e.message;}
