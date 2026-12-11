@@ -58,25 +58,27 @@ export function purchase(book, { date, sku, qty, unitCost, paid = 0, method = 'E
   book.purchases.push({ id: doc, date, sku, qty: q, total, paid: paidC, payable: total - paidC, method });
   return doc;
 }
-export function sale(book, { date, sku, qty, total, received = 0, method = 'Efectivo' }) {
+export function sale(book, { date, sku, qty, total, tax = 0, received = 0, method = 'Efectivo' }) {
   const p = book.products[sku]; if (!p) throw new Error('Producto no encontrado');
   const q = Number(qty); assertPositive(q, 'Cantidad');
   if (q > p.qty) throw new Error('Existencia insuficiente');
-  const totalC = cents(total), receivedC = cents(received);
-  if (totalC <= 0 || receivedC < 0 || receivedC > totalC) throw new Error('Importe de venta/cobro inválido');
+  const totalC = cents(total), taxC = cents(tax), receivedC = cents(received);
+  if (totalC <= 0 || taxC < 0 || taxC > totalC || receivedC < 0 || receivedC > totalC) throw new Error('Importe de venta, IVA o cobro inválido');
+  const netC = totalC - taxC;
   const cogs = Math.round(q * p.unitCost), remaining = Math.round((p.qty - q) * 10000) / 10000;
   const doc = id(book, 'VENTA');
   entry(book, date, doc, [
     ...(receivedC ? [{ account: moneyAccount(method), debit: receivedC, credit: 0 }] : []),
     ...(totalC > receivedC ? [{ account: 'Clientes', debit: 0, credit: 0 }, { account: 'Clientes', debit: totalC - receivedC, credit: 0 }] : []),
-    { account: 'Ventas', debit: 0, credit: totalC }
+    { account: 'Ventas', debit: 0, credit: netC },
+    ...(taxC ? [{ account: 'IVA por pagar', debit: 0, credit: taxC }] : [])
   ].filter(x => !(x.account === 'Clientes' && x.debit === 0 && x.credit === 0)));
   entry(book, date, `${doc}-COSTO`, [
     { account: 'Costo de ventas', debit: cogs, credit: 0 }, { account: 'Inventario', debit: 0, credit: cogs }
   ]);
   p.qty = remaining;
   cashMove(book, date, doc, 'in', receivedC, method);
-  book.sales.push({ id: doc, date, sku, qty: q, total: totalC, initialReceived: receivedC, received: receivedC, receivable: totalC - receivedC, cogs, profit: totalC - cogs, method });
+  book.sales.push({ id: doc, date, sku, qty: q, total: totalC, initialReceived: receivedC, received: receivedC, receivable: totalC - receivedC, cogs, profit: netC - cogs, net: netC, tax: taxC, method });
   return doc;
 }
 export function collectReceivable(book, { date, saleId, value, method = 'Efectivo' }) {
@@ -117,10 +119,10 @@ export function dailyIPV(book, date, openingCash = date === book.date ? amount(b
   const countedCents = countedCash === null ? null : cents(countedCash);
   if (countedCents !== null && countedCents < 0) throw new Error('El efectivo contado no puede ser negativo.');
   const sales = book.sales.filter(x => x.date === date), purchases = book.purchases.filter(x => x.date === date), expenses = book.expenses.filter(x => x.date === date);
-  const saleTotal = sum(sales, x => x.total), collectedOnSales = sum(sales, x => x.initialReceived ?? x.received), credit = sum(sales, x => x.total - (x.initialReceived ?? x.received));
+  const saleTotal = sum(sales, x => x.total), netSales = sum(sales, x => x.net ?? x.total), taxTotal = sum(sales, x => x.tax ?? 0), collectedOnSales = sum(sales, x => x.initialReceived ?? x.received), credit = sum(sales, x => x.total - (x.initialReceived ?? x.received));
   const laterCollections = sum((book.receipts || []).filter(x => x.date === date), x => x.value);
   const collections = collectedOnSales + laterCollections;
-  const cogs = sum(sales, x => x.cogs), grossProfit = saleTotal - cogs;
+  const cogs = sum(sales, x => x.cogs), grossProfit = netSales - cogs;
   const purchaseTotal = sum(purchases, x => x.total), purchasePaid = sum(purchases, x => x.paid);
   const expenseTotal = sum(expenses, x => x.value), expensePaid = sum(expenses, x => x.paid);
   const cashOnly = book.cashMoves.filter(x => x.date === date && x.account === 'Caja');
@@ -134,7 +136,7 @@ export function dailyIPV(book, date, openingCash = date === book.date ? amount(b
     else cashOutByMethod[m.method] = (cashOutByMethod[m.method] || 0) + m.value;
   }
   return {
-    date, salesCount: sales.length, unitsSold: sum(sales, x => x.qty), sales: amount(saleTotal), collections: amount(collections), creditSales: amount(credit),
+    date, salesCount: sales.length, unitsSold: sum(sales, x => x.qty), sales: amount(saleTotal), netSales: amount(netSales), ivaCollected: amount(taxTotal), collections: amount(collections), creditSales: amount(credit),
     costOfSales: amount(cogs), grossProfit: amount(grossProfit), purchases: amount(purchaseTotal), purchasesPaid: amount(purchasePaid),
     expenses: amount(expenseTotal), expensesPaid: amount(expensePaid), openingCash: amount(openingCents), cashIn: amount(cashIn), cashOut: amount(cashOut),
     expectedCash: amount(expected), countedCash: countedCents === null ? null : amount(countedCents), difference: difference === null ? null : amount(difference),
@@ -187,36 +189,53 @@ export function updateProductMaster(book, { sku, name, salePrice, qty, unitCost,
 export function saleCart(book, { date, lines, received = 0, method = 'Efectivo', customer = '', warranty = '', seller = '' }) {
   if (!Array.isArray(lines) || !lines.length) throw new Error('La factura no contiene artículos');
   const working = structuredClone(book);
-  const total = lines.reduce((n, line) => n + cents(Number(line.qty) * Number(line.unitPrice)), 0);
+  const prepared = lines.map(line => {
+    const qty = Number(line.qty), unitPrice = cents(line.unitPrice);
+    if (!Number.isFinite(qty) || qty <= 0 || unitPrice < 0) throw new Error('Cantidad o precio de artículo inválido');
+    const base = cents(qty * amount(unitPrice));
+    const taxable = Boolean(line.ivaEnabled);
+    const rate = taxable ? Number(line.ivaRate ?? 0) : 0;
+    if (!Number.isFinite(rate) || rate < 0 || rate > 100) throw new Error('El porcentaje de IVA debe estar entre 0 y 100.');
+    const tax = taxable ? Math.round(base * rate / 100) : 0;
+    return { ...line, qty, unitPrice, base, tax, gross: base + tax, rate };
+  });
+  const subtotal = prepared.reduce((n, line) => n + line.base, 0);
+  const taxTotal = prepared.reduce((n, line) => n + line.tax, 0);
+  const total = subtotal + taxTotal;
   const tender = cents(received);
   if (!Number.isSafeInteger(total) || total <= 0 || tender < 0) throw new Error('Total o importe recibido inválido');
   if (method === 'Crédito' && tender !== 0) throw new Error('Una venta a crédito no puede tener cobro inicial');
   if (method !== 'Efectivo' && tender > total) throw new Error('El cobro no puede superar el total');
-  for (const line of lines) {
-    const p = working.products[line.sku], q = Number(line.qty);
+  for (const line of prepared) {
+    const p = working.products[line.sku];
     if (!p) throw new Error('Producto no encontrado: ' + line.sku);
-    assertPositive(q, 'Cantidad');
-    if (q > p.qty) throw new Error('Existencia insuficiente: ' + p.name);
+    if (line.qty > p.qty) throw new Error('Existencia insuficiente: ' + p.name);
   }
   const invoiceId = id(working, 'FACTURA');
   const applied = method === 'Crédito' ? 0 : Math.min(tender, total);
   let allocated = 0;
   const saleIds = [];
-  lines.forEach((line, index) => {
-    const lineTotal = cents(Number(line.qty) * Number(line.unitPrice));
-    const paid = index === lines.length - 1 ? applied - allocated : Math.round(applied * lineTotal / total);
+  prepared.forEach((line, index) => {
+    const paid = index === prepared.length - 1 ? applied - allocated : Math.round(applied * line.gross / total);
     allocated += paid;
-    const saleId = sale(working, { date, sku: line.sku, qty: line.qty, total: amount(lineTotal), received: amount(paid), method });
+    const saleId = sale(working, { date, sku: line.sku, qty: line.qty, total: amount(line.gross), tax: amount(line.tax), received: amount(paid), method });
     const record = working.sales.find(x => x.id === saleId);
     record.invoiceId = invoiceId;
     saleIds.push(saleId);
   });
+  const byRate = new Map();
+  for (const line of prepared) if (line.tax) byRate.set(line.rate, (byRate.get(line.rate) || 0) + line.tax);
   const invoice = {
     id: invoiceId, date, customer: String(customer || '').trim(), seller: String(seller || '').trim(),
-    warranty: String(warranty || '').trim(), method, total,
+    warranty: String(warranty || '').trim(), method, subtotal, taxTotal, total,
+    taxBreakdown: [...byRate].map(([rate, value]) => ({ rate, value })),
     tender, received: applied, change: method === 'Efectivo' ? Math.max(0, tender - total) : 0,
     balance: total - applied, saleIds,
-    lines: lines.map(line => ({ sku: line.sku, name: working.products[line.sku].name, qty: Number(line.qty), unitPrice: cents(line.unitPrice), lineTotal: cents(Number(line.qty) * Number(line.unitPrice)) }))
+    lines: prepared.map(line => ({
+      sku: line.sku, name: working.products[line.sku].name, qty: line.qty,
+      unitPrice: line.unitPrice, subtotal: line.base, taxRate: line.rate,
+      tax: line.tax, lineTotal: line.gross
+    }))
   };
   working.invoices ??= [];
   working.invoices.push(invoice);
