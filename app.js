@@ -10,6 +10,7 @@ import { createBook, addProduct, updateProductMaster, sale, saleCart, purchase, 
 import { listProductsLocal, saveProductLocal, deleteProductLocal, replaceProductsLocal } from './local-store.js';
 import { validateBackupPayload } from './backup-core.js';
 import { downloadLedgerExcel } from './ledger-excel.js';
+import { buildBusinessReport, downloadBusinessReportExcel } from './business-reports.js';
 import { calculateTcpAnnualTax, calculateTcpMonthlyTaxes, calculateTcpSocialSecurity, TCP_TAX_RULES } from './tax-core.js';
 import { registerTaxObligation, payTaxObligation } from './accounting.js';
 import { PERMISSIONS, ROLE_LABELS, DEFAULT_ROLES, can, validateUserList, hashPassword, verifyPassword, makeUser } from './roles-core.js';
@@ -49,7 +50,7 @@ const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>
 const AUTH_ENABLED_KEY='comerciante-auth-enabled-v1';const AUTH_DEFAULT_OFF_MIGRATION='comerciante-auth-default-off-v1';if(localStorage.getItem(AUTH_DEFAULT_OFF_MIGRATION)!=='1'){localStorage.setItem(AUTH_ENABLED_KEY,'0');localStorage.setItem(AUTH_DEFAULT_OFF_MIGRATION,'1');}const authEnabled=()=>localStorage.getItem(AUTH_ENABLED_KEY)==='1';
 const USERS_KEY='comerciante-users-v1';let users=(()=>{try{return JSON.parse(localStorage.getItem(USERS_KEY)||'[]')}catch{return []}})();let currentUser=null;
 const saveUsers=()=>{validateUserList(users);localStorage.setItem(USERS_KEY,JSON.stringify(users));};
-const viewPermission={dashboard:'dashboard.view',products:'products.view',productForm:'products.manage',costSheets:'products.view',perishables:'products.view',invoices:'sales.view',sales:'sales.view',sellers:'sellers.view',purchases:'purchases.view',expenses:'expenses.view',reports:'reports.view',ledger:'ledger.view',tax:'tax.view',backup:'backup.manage',connections:'connections.manage',users:'users.manage',settings:'users.manage'};
+const viewPermission={dashboard:'dashboard.view',statistics:'reports.view',products:'products.view',productForm:'products.manage',costSheets:'products.view',perishables:'products.view',invoices:'sales.view',sales:'sales.view',sellers:'sellers.view',purchases:'purchases.view',expenses:'expenses.view',reports:'reports.view',ledger:'ledger.view',tax:'tax.view',backup:'backup.manage',connections:'connections.manage',users:'users.manage',settings:'users.manage'};
 const permNames={'dashboard.view':'Ver resumen','products.view':'Ver artículos','products.manage':'Administrar inventario','sales.view':'Ver ventas','sales.create':'Registrar ventas','sales.refund':'Anular/devolver ventas','sellers.view':'Ver vendedores','sellers.manage':'Administrar vendedores','purchases.view':'Ver compras','purchases.manage':'Registrar compras','expenses.view':'Ver gastos','expenses.manage':'Registrar gastos','cash.close':'Cerrar caja','reports.view':'Ver IPV e informes','ledger.view':'Ver libro mayor','tax.view':'Ver ONAT','backup.manage':'Gestionar copias','connections.manage':'Gestionar conexiones','users.manage':'Administrar usuarios'};
 function setAuthMode(setup){
  $('authTitle').textContent=setup?'Crear administrador principal':'Iniciar sesión';
@@ -122,7 +123,7 @@ $('authForm').addEventListener('submit',async e=>{
 });
 if(authEnabled()){document.body.classList.add('locked');$('authGate').hidden=false;setAuthMode(!users.length);}else{currentUser={id:'local-owner',username:'local',name:'Administrador local',role:'admin',permissions:[...PERMISSIONS],active:true};applyAccess();}
 
-function view(name){if(!canOpenView(name)){alert('No tienes permiso para abrir este módulo.');return;}document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo(0,0);if(name==='products')renderProducts();if(name==='costSheets')renderCostSheetHistory();if(name==='perishables')renderPerishables();if(name==='invoices')renderInvoices();if(name==='sales')renderSales();if(name==='purchases')renderPurchases();if(name==='expenses')renderExpenses();if(name==='dashboard')renderDashboard();if(name==='ledger')renderLedger();if(name==='tax')renderTaxModule();if(name==='sellers')renderSellers();if(name==='users')renderUsers();}
+function view(name){if(!canOpenView(name)){alert('No tienes permiso para abrir este módulo.');return;}document.querySelectorAll('.view').forEach(x=>x.classList.toggle('active',x.id===name));document.querySelectorAll('.nav').forEach(x=>x.classList.toggle('active',x.dataset.view===name));window.scrollTo(0,0);if(name==='products')renderProducts();if(name==='costSheets')renderCostSheetHistory();if(name==='perishables')renderPerishables();if(name==='invoices')renderInvoices();if(name==='sales')renderSales();if(name==='purchases')renderPurchases();if(name==='expenses')renderExpenses();if(name==='dashboard')renderDashboard();if(name==='statistics')renderStatistics();if(name==='ledger')renderLedger();if(name==='tax')renderTaxModule();if(name==='sellers')renderSellers();if(name==='users')renderUsers();}
 const sideNav=$('sideNavigation'),sideToggle=$('sidebarToggle');if(sideToggle&&sideNav){sideToggle.addEventListener('click',()=>{const opened=document.body.classList.toggle('sidebar-open');sideToggle.setAttribute('aria-expanded',String(opened));sideToggle.setAttribute('aria-label',opened?'Cerrar menú lateral':'Abrir menú lateral');});sideNav.addEventListener('click',e=>{if(e.target.closest('.nav')&&window.matchMedia('(max-width: 760px)').matches){document.body.classList.remove('sidebar-open');sideToggle.setAttribute('aria-expanded','false');sideToggle.setAttribute('aria-label','Abrir menú lateral');}});}document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.view)));
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>view(b.dataset.go)));
 async function load(){renderSellerOptions();products=await listProductsLocal();for(const p of products){if(!book.products[p.sku])addProduct(book,{sku:p.sku,name:p.name,qty:p.stock,unitCost:p.cost,salePrice:p.price});else p.stock=book.products[p.sku].qty;await saveProductLocal(p);}saveBook();renderDashboard();if($('sales')?.classList.contains('active'))renderPosCatalog();}
@@ -218,6 +219,28 @@ function renderInvoiceReceipt(invoice){
 function printInvoice(id){const invoice=(book.invoices||[]).find(x=>x.id===id);if(!invoice)return alert('No se encontró la factura.');view('sales');$('receiptPrint').innerHTML=renderInvoiceReceipt(invoice);window.print();}
 $('invoiceSearch').addEventListener('input',renderInvoices);
 function renderRecent(){ $('recentSales').innerHTML=book.sales.slice(-8).reverse().map(s=>{const p=products.find(x=>x.sku===s.sku);return `<p>${esc(p?.name||s.sku)} · ${s.qty} · ${money(s.total/100)} · ${esc(s.date)}</p>`}).join('')||'<p class="muted">Todavía no hay ventas.</p>'; }
+
+
+function renderStatistics(){
+ const from=$('statsFrom').value,to=$('statsTo').value,seller=$('statsSeller').value;
+ const report=buildBusinessReport(book,{from,to,seller});
+ const s=report.summary;
+ const metrics=[['Ventas',s.sales],['Costo de ventas',s.cost],['Utilidad bruta',s.grossProfit],['Gastos',s.expenses],['Resultado operativo estimado',s.operatingResult],['Compras',s.purchases],['Unidades vendidas',s.unitsSold],['Valor del inventario',s.stockValue],['Entradas de caja',s.cashIn],['Salidas de caja',s.cashOut],['Flujo neto de caja',s.cashNet],['Operaciones de venta',s.saleCount]];
+ $('statsMetrics').innerHTML=metrics.map(([k,v])=>'<article class="metric"><small>'+esc(k)+'</small><strong>'+((typeof v==='number'&&['Unidades vendidas','Operaciones de venta'].includes(k))?money(v):money(v)+' CUP')+'</strong></article>').join('');
+ const table=(headers,rows)=>'<div class="tablewrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div>';
+ $('statsDaily').innerHTML=table(['Fecha','Ventas','Compras','Gastos','Utilidad bruta','Unidades'],report.daily.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+money(x.sales)+'</td><td>'+money(x.purchases||0)+'</td><td>'+money(x.expenses||0)+'</td><td>'+money(x.profit)+'</td><td>'+money(x.units)+'</td></tr>').join('')||'<tr><td colspan="6">Sin movimientos en el período.</td></tr>');
+ const products=report.topProducts;
+ $('statsProducts').innerHTML=table(['Artículo','Unidades vendidas','Ventas','Utilidad'],products.map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+money(x.units)+'</td><td>'+money(x.sales)+' CUP</td><td>'+money(x.profit)+' CUP</td></tr>').join('')||'<tr><td colspan="4">Sin ventas en el período.</td></tr>');
+ $('statsSellers').innerHTML=table(['Vendedor','Unidades','Ventas','Utilidad'],report.sellers.map(x=>'<tr><td>'+esc(x.seller)+'</td><td>'+money(x.units)+'</td><td>'+money(x.sales)+' CUP</td><td>'+money(x.profit)+' CUP</td></tr>').join('')||'<tr><td colspan="4">Sin ventas asignadas en el período.</td></tr>');
+ $('statsExpenses').innerHTML=table(['Fecha','Concepto','Total','Pagado','Pendiente'],report.expenses.map(x=>'<tr><td>'+esc(x.date)+'</td><td>'+esc(x.description)+'</td><td>'+money(x.total)+'</td><td>'+money(x.paid)+'</td><td>'+money(x.payable)+'</td></tr>').join('')||'<tr><td colspan="5">Sin gastos en el período.</td></tr>');
+ $('statsLowProducts').innerHTML=table(['Menor rotación','Unidades','Ventas'],[...products].sort((a,b)=>a.units-b.units).slice(0,10).map(x=>'<tr><td>'+esc(x.product)+'</td><td>'+money(x.units)+'</td><td>'+money(x.sales)+' CUP</td></tr>').join('')||'<tr><td colspan="3">Sin datos.</td></tr>');
+}
+['statsFrom','statsTo','statsSeller'].forEach(id=>$(id).addEventListener('change',renderStatistics));
+$('statsRefresh').addEventListener('click',renderStatistics);
+$('statsExport').addEventListener('click',async()=>{try{await downloadBusinessReportExcel(book,{from:$('statsFrom').value,to:$('statsTo').value,seller:$('statsSeller').value});}catch(e){alert('No se pudo exportar el informe: '+(e?.message||e));}});
+$('statsFrom').value=new Date(new Date().getFullYear(),new Date().getMonth(),1).toISOString().slice(0,10);
+$('statsTo').value=today();
+function refreshStatsSellers(){const selected=$('statsSeller').value;const names=[...new Set((book.invoices||[]).map(x=>x.seller).filter(Boolean))];$('statsSeller').innerHTML='<option value="">Todos los vendedores</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');if(names.includes(selected))$('statsSeller').value=selected;}
 
 function renderLedger(){
  const selector=$('ledgerAccount'), chosen=selector.value, query=$('ledgerSearch').value.trim().toLowerCase();
