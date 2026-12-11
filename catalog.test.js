@@ -80,3 +80,10 @@ test('bloquea antes de registrar la venta si los lotes vigentes no cubren la can
  assert.throws(()=>assertPerishableSaleAllowed(p,2,'2026-11-28'),/Se bloqueó la venta/);
  assert.throws(()=>assertPerishableSaleAllowed(p,3,'2026-11-28'),/Se bloqueó la venta/);
 });
+
+
+test('la ficha del producto conserva el ajuste de IVA y valida el porcentaje',()=>{
+ const p=createProduct({id:'IVA-1',name:'Producto con IVA',sku:'IVA-1',ivaEnabled:true,ivaRate:10});
+ assert.equal(p.ivaEnabled,true);assert.equal(p.ivaRate,10);
+ assert.throws(()=>createProduct({id:'IVA-2',name:'IVA incorrecto',ivaRate:101}),/porcentaje de IVA fuera de rango/);
+});
