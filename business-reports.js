@@ -76,13 +76,13 @@ export function buildBusinessReport(book, { from = '', to = '', seller = '' } = 
   const sellers = [...sellerMap.values()].sort((a,b)=>b.sales-a.sales);
   const cashIn = sum(cash.filter(x=>x.direction==='in'), 'amount');
   const cashOut = sum(cash.filter(x=>x.direction==='out'), 'amount');
-  const salesTotal = sum(sales,'total'), costTotal = sum(sales,'cost'), profitTotal = sum(sales,'profit');
+  const salesTotal = sum(sales,'total'), netSalesTotal = sum((book?.sales||[]).filter(x=>inRange(String(x.date||''),from,to)).map(x=>({net:cup(x.net??x.total)})),'net'), ivaTotal = sum((book?.sales||[]).filter(x=>inRange(String(x.date||''),from,to)).map(x=>({tax:cup(x.tax||0)})),'tax'), costTotal = sum(sales,'cost'), profitTotal = sum(sales,'profit');
   const purchaseTotal = sum(purchases,'total'), expenseTotal = sum(expenses,'total');
   const fiscal = journal.filter(x=>/iva|tribut|onat|impuesto/i.test(x.account));
   return {
     filters:{from,to,seller}, sales, purchases, expenses, inventory, cash, journal, fiscal, daily, topProducts, sellers,
     summary:{
-      sales:salesTotal, cost:costTotal, grossProfit:profitTotal, purchases:purchaseTotal, expenses:expenseTotal,
+      sales:salesTotal, netSales:netSalesTotal, ivaCollected:ivaTotal, cost:costTotal, grossProfit:profitTotal, purchases:purchaseTotal, expenses:expenseTotal,
       operatingResult:profitTotal-expenseTotal, cashIn, cashOut, cashNet:cashIn-cashOut,
       stockUnits:sum(inventory,'quantity'), stockValue:sum(inventory,'stockValue'), inventoryPotential:sum(inventory,'potentialSales'),
       saleCount:sales.length, unitsSold:sum(sales,'quantity'), purchaseCount:purchases.length, expenseCount:expenses.length
@@ -110,7 +110,7 @@ export function buildBusinessWorkbook(book, options = {}) {
   const summary = wb.addWorksheet('Resumen');
   summary.columns=[{header:'Indicador',key:'name',width:34},{header:'Valor (CUP / unidades)',key:'value',width:24}];
   const labels=[
-    ['Ventas',report.summary.sales],['Costo de ventas',report.summary.cost],['Utilidad bruta',report.summary.grossProfit],
+    ['Ventas (total cobrado)',report.summary.sales],['Ventas netas sin IVA',report.summary.netSales],['IVA repercutido',report.summary.ivaCollected],['Costo de ventas',report.summary.cost],['Utilidad bruta',report.summary.grossProfit],
     ['Gastos',report.summary.expenses],['Resultado operativo estimado',report.summary.operatingResult],
     ['Compras',report.summary.purchases],['Entradas de caja',report.summary.cashIn],['Salidas de caja',report.summary.cashOut],
     ['Flujo neto de caja',report.summary.cashNet],['Unidades en inventario',report.summary.stockUnits],
