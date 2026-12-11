@@ -1,7 +1,7 @@
 import QRCode from 'qrcode';
 import { Capacitor } from '@capacitor/core';
 import { CapacitorBarcodeScanner } from '@capacitor/barcode-scanner';
-// Android usa el escáner nativo ZXing para evitar las limitaciones de cámara del WebView.
+// ZXing nativo en Android; lector continuo ZXing Browser como respaldo web/escritorio.
 import JsBarcode from 'jsbarcode';
 import { calculateCostSheet, createCostSheet } from './cost-sheet.js';
 import { calculateBreakEven } from './break-even.js';
@@ -263,6 +263,7 @@ function updateScannedCode(value){
  $('manualCode').value=value;
  const found=findProductByScan(products,value);
  $('createScannedProduct').hidden=Boolean(found)||scannerTarget==='sales';
+ if($('scanAgain'))$('scanAgain').hidden=!value||Boolean(found);
  $('scanStatus').textContent=found?'Artículo encontrado: '+found.name+'. Pulsa «Buscar artículo».':scannerTarget==='sales'?'Código no registrado. Vuelve a enfocar o selecciona un artículo del catálogo.':'Código leído, pero no está registrado. Puedes crear la ficha con este código.';
 }
 async function openScanner(target='inventory'){
@@ -287,6 +288,7 @@ async function openScanner(target='inventory'){
 }
 $('scanOpen').onclick=()=>openScanner('inventory');
 $('scanForm').onclick=()=>openScanner('inventory');
+$('scanAgain')?.addEventListener('click',()=>openScanner(scannerTarget));
 $('scanSale').onclick=()=>openScanner('sales');
 $('closeScanner').onclick=()=>{$('scanner').hidden=true;stopScan?.();stopScan=null;};
 $('manualSearch').onclick=()=>{
