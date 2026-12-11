@@ -222,6 +222,7 @@ function renderRecent(){ $('recentSales').innerHTML=book.sales.slice(-8).reverse
 
 
 function renderStatistics(){
+ refreshStatsSellers();
  const from=$('statsFrom').value,to=$('statsTo').value,seller=$('statsSeller').value;
  const report=buildBusinessReport(book,{from,to,seller});
  const s=report.summary;
