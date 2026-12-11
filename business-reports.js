@@ -14,7 +14,7 @@ export function buildBusinessReport(book, { from = '', to = '', seller = '' } = 
     return {
       date: String(x.date || ''), document: String(x.invoiceId || x.id || ''),
       sku: String(x.sku || ''), product: String(product.name || x.sku || 'Artículo'),
-      quantity: Number(x.qty || 0), total: cup(x.total), cost: cup(x.cogs),
+      quantity: Number(x.qty || 0), total: cup(x.total), net: cup(x.net ?? x.total), tax: cup(x.tax || 0), cost: cup(x.cogs),
       profit: cup(x.profit ?? ((x.total || 0) - (x.cogs || 0))),
       seller: String(sellerBySale.get(x.id) || x.seller || 'Sin asignar'),
       method: String(x.method || '')
@@ -49,8 +49,8 @@ export function buildBusinessReport(book, { from = '', to = '', seller = '' } = 
   const sum = (rows, key) => rows.reduce((n,x)=>n+Number(x[key] || 0),0);
   const dailyMap = new Map();
   for (const row of sales) {
-    const item = dailyMap.get(row.date) || {date:row.date,sales:0,cost:0,profit:0,units:0};
-    item.sales += row.total; item.cost += row.cost; item.profit += row.profit; item.units += row.quantity;
+    const item = dailyMap.get(row.date) || {date:row.date,sales:0,net:0,iva:0,cost:0,profit:0,units:0};
+    item.sales += row.total; item.net += row.net; item.iva += row.tax; item.cost += row.cost; item.profit += row.profit; item.units += row.quantity;
     dailyMap.set(row.date,item);
   }
   for (const row of purchases) {
@@ -76,7 +76,7 @@ export function buildBusinessReport(book, { from = '', to = '', seller = '' } = 
   const sellers = [...sellerMap.values()].sort((a,b)=>b.sales-a.sales);
   const cashIn = sum(cash.filter(x=>x.direction==='in'), 'amount');
   const cashOut = sum(cash.filter(x=>x.direction==='out'), 'amount');
-  const salesTotal = sum(sales,'total'), netSalesTotal = sum((book?.sales||[]).filter(x=>inRange(String(x.date||''),from,to)).map(x=>({net:cup(x.net??x.total)})),'net'), ivaTotal = sum((book?.sales||[]).filter(x=>inRange(String(x.date||''),from,to)).map(x=>({tax:cup(x.tax||0)})),'tax'), costTotal = sum(sales,'cost'), profitTotal = sum(sales,'profit');
+  const salesTotal = sum(sales,'total'), netSalesTotal = sum(sales,'net'), ivaTotal = sum(sales,'tax'), costTotal = sum(sales,'cost'), profitTotal = sum(sales,'profit');
   const purchaseTotal = sum(purchases,'total'), expenseTotal = sum(expenses,'total');
   const fiscal = journal.filter(x=>/iva|tribut|onat|impuesto/i.test(x.account));
   return {
@@ -126,7 +126,7 @@ export function buildBusinessWorkbook(book, options = {}) {
   summary.addRow({name:'Vendedor',value:options.seller||'Todos'});
   addTable(wb,'Ventas',[
     {header:'Fecha',key:'date',width:14},{header:'Documento',key:'document',width:22},{header:'SKU',key:'sku',width:18},
-    {header:'Artículo',key:'product',width:30},{header:'Cantidad',key:'quantity',width:14},{header:'Venta CUP',key:'total',width:17},
+    {header:'Artículo',key:'product',width:30},{header:'Cantidad',key:'quantity',width:14},{header:'Venta total CUP',key:'total',width:18},{header:'Venta neta CUP',key:'net',width:18},{header:'IVA CUP',key:'tax',width:14},
     {header:'Costo CUP',key:'cost',width:17},{header:'Utilidad CUP',key:'profit',width:17},{header:'Vendedor',key:'seller',width:22},{header:'Cobro',key:'method',width:16}
   ],report.sales);
   addTable(wb,'Compras',[
