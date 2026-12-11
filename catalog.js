@@ -13,18 +13,18 @@ const scanHints = new Map([
 const makeReader = () => new BrowserMultiFormatReader(scanHints, { delayBetweenScanAttempts: 140 });
 const clean = (v) => String(v ?? '').trim();
 
-export function createProduct({ id, name, sku = '', barcode = '', qrValue = '', image = null, description = '', category = '', unit = 'unidad', cost = 0, price = 0, stock = 0, minStock = 0, perishable = false, expiryLots = [] }) {
+export function createProduct({ id, name, sku = '', barcode = '', qrValue = '', image = null, description = '', category = '', unit = 'unidad', cost = 0, price = 0, stock = 0, minStock = 0, perishable = false, expiryLots = [], ivaEnabled = false, ivaRate = 0 }) {
   const product = {
     id: clean(id) || globalThis.crypto?.randomUUID?.() || 'prod-' + Date.now(),
     name: clean(name), sku: clean(sku), barcode: clean(barcode), qrValue: clean(qrValue),
     image, description: clean(description), category: clean(category), unit: clean(unit) || 'unidad',
     cost: Number(cost), price: Number(price), stock: Number(stock), minStock: Number(minStock),
-    perishable: Boolean(perishable), expiryLots: Array.isArray(expiryLots) ? expiryLots.map(l => ({ batch: clean(l.batch), expiry: clean(l.expiry), qty: Number(l.qty) })).filter(l => /^\d{4}-\d{2}-\d{2}$/.test(l.expiry) && Number.isFinite(Date.parse(l.expiry + 'T00:00:00Z')) && Number.isFinite(l.qty) && l.qty > 0) : [],
+    perishable: Boolean(perishable), ivaEnabled: Boolean(ivaEnabled), ivaRate: Number(ivaRate), expiryLots: Array.isArray(expiryLots) ? expiryLots.map(l => ({ batch: clean(l.batch), expiry: clean(l.expiry), qty: Number(l.qty) })).filter(l => /^\d{4}-\d{2}-\d{2}$/.test(l.expiry) && Number.isFinite(Date.parse(l.expiry + 'T00:00:00Z')) && Number.isFinite(l.qty) && l.qty > 0) : [],
     updatedAt: new Date().toISOString()
   };
   if (!product.name) throw new Error('El nombre del artículo es obligatorio');
-  if (![product.cost, product.price, product.stock, product.minStock, ...product.expiryLots.map(l => l.qty)].every(Number.isFinite)) throw new Error('Hay valores numéricos inválidos');
-  if (product.cost < 0 || product.price < 0 || product.stock < 0 || product.minStock < 0) throw new Error('Costo, precio y existencias no pueden ser negativos');
+  if (![product.cost, product.price, product.stock, product.minStock, product.ivaRate, ...product.expiryLots.map(l => l.qty)].every(Number.isFinite)) throw new Error('Hay valores numéricos inválidos');
+  if (product.cost < 0 || product.price < 0 || product.stock < 0 || product.minStock < 0 || product.ivaRate < 0 || product.ivaRate > 100) throw new Error('Costo, precio y existencias no pueden ser negativos');
   if (product.image && !(product.image instanceof Blob) && typeof product.image !== 'string') throw new Error('La imagen debe ser un archivo o una referencia local');
   return product;
 }
