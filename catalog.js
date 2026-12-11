@@ -24,7 +24,7 @@ export function createProduct({ id, name, sku = '', barcode = '', qrValue = '', 
   };
   if (!product.name) throw new Error('El nombre del artículo es obligatorio');
   if (![product.cost, product.price, product.stock, product.minStock, product.ivaRate, ...product.expiryLots.map(l => l.qty)].every(Number.isFinite)) throw new Error('Hay valores numéricos inválidos');
-  if (product.cost < 0 || product.price < 0 || product.stock < 0 || product.minStock < 0 || product.ivaRate < 0 || product.ivaRate > 100) throw new Error('Costo, precio y existencias no pueden ser negativos');
+  if (product.cost < 0 || product.price < 0 || product.stock < 0 || product.minStock < 0 || product.ivaRate < 0 || product.ivaRate > 100) throw new Error('Costo, precio, existencias o porcentaje de IVA fuera de rango');
   if (product.image && !(product.image instanceof Blob) && typeof product.image !== 'string') throw new Error('La imagen debe ser un archivo o una referencia local');
   return product;
 }
