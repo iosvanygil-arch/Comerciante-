@@ -134,3 +134,26 @@ test('IPV rechaza fondos iniciales y conteos de efectivo negativos', () => {
  assert.throws(()=>dailyIPV(b,D,-1),/fondo inicial.*negativo/i);
  assert.throws(()=>dailyIPV(b,D,0,-0.01),/efectivo contado.*negativo/i);
 });
+
+
+test('IVA por producto se añade al total, se separa en el asiento y no infla ventas netas',()=>{
+ const b=createBook({date:D});addProduct(b,{sku:'IVA',name:'Producto gravado'});purchase(b,{date:D,sku:'IVA',qty:5,unitCost:4});
+ const invoice=saleCart(b,{date:D,lines:[{sku:'IVA',qty:2,unitPrice:10,ivaEnabled:true,ivaRate:10}],received:22,method:'Efectivo'});
+ assert.equal(invoice.subtotal,2000);assert.equal(invoice.taxTotal,200);assert.equal(invoice.total,2200);
+ assert.equal(invoice.lines[0].tax,200);assert.equal(invoice.lines[0].lineTotal,2200);
+ const saleRow=b.sales[0];assert.equal(saleRow.total,2200);assert.equal(saleRow.net,2000);assert.equal(saleRow.tax,200);assert.equal(saleRow.profit,1200);
+ const entryRow=b.journal.find(x=>x.doc===saleRow.id);
+ assert.equal(entryRow.lines.find(x=>x.account==='Ventas').credit,2000);
+ assert.equal(entryRow.lines.find(x=>x.account==='IVA por pagar').credit,200);
+ assert.equal(dailyIPV(b,D).ivaCollected,2);
+ assert.equal(trialBalance(b).balanced,true);
+});
+
+test('IVA puede excluirse por artículo y rechaza porcentajes fuera de rango sin alterar el libro',()=>{
+ const b=createBook({date:D});addProduct(b,{sku:'EX',name:'Exento'});purchase(b,{date:D,sku:'EX',qty:2,unitCost:2});
+ const invoice=saleCart(b,{date:D,lines:[{sku:'EX',qty:1,unitPrice:7,ivaEnabled:false,ivaRate:10}],received:7});
+ assert.equal(invoice.taxTotal,0);assert.equal(invoice.total,700);
+ const before=JSON.stringify(b);
+ assert.throws(()=>saleCart(b,{date:D,lines:[{sku:'EX',qty:1,unitPrice:7,ivaEnabled:true,ivaRate:101}],received:7}),/porcentaje de IVA/);
+ assert.equal(JSON.stringify(b),before);
+});
