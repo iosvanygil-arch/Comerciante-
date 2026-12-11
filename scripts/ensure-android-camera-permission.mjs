@@ -9,6 +9,7 @@ if (!xml.includes('android.permission.CAMERA')) {
   xml = xml.slice(0, application) +
     '    <uses-permission android:name="android.permission.CAMERA" />' + newline +
     '    <uses-feature android:name="android.hardware.camera" android:required="false" />' + newline +
+    '    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />' + newline +
     xml.slice(application);
   await writeFile(path, xml);
 }
