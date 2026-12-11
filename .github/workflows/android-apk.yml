@@ -2,7 +2,7 @@ name: COMERCIANTE - APK Android con escáner nativo
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/informes-estadisticas]
     paths:
       - '**'
       - '!**/*.md'
