@@ -219,7 +219,7 @@ function prepareBarcodeImages(source, rotation) {
 }
 
 export async function decodeImageFile(file) {
-  if (!file || !/^image\\/(jpeg|png|webp|gif|bmp)$/i.test(file.type)) {
+  if (!file || !/^image\/(jpeg|png|webp|gif|bmp)$/i.test(file.type)) {
     throw new Error('Selecciona una fotografía JPG, PNG, WEBP o BMP.');
   }
   if (file.size > 16 * 1024 * 1024) throw new Error('La fotografía supera el límite de 16 MB.');
