@@ -32,3 +32,10 @@ test('creates an Excel workbook with separate business sheets', () => {
   assert.ok(wb.getWorksheet('Inventario'));
   assert.ok(wb.getWorksheet('Tributos e IVA'));
 });
+
+
+test('el informe separa IVA repercutido de las ventas netas',()=>{
+ const book={products:{A:{sku:'A',name:'Producto',qty:1,unitCost:300,salePrice:1000}},sales:[{id:'V1',date:'2026-12-02',sku:'A',qty:1,total:1100,net:1000,tax:100,cogs:300,profit:700}],invoices:[],purchases:[],expenses:[],cashMoves:[],journal:[]};
+ const report=buildBusinessReport(book,{from:'2026-12-02',to:'2026-12-02'});
+ assert.equal(report.summary.sales,11);assert.equal(report.summary.netSales,10);assert.equal(report.summary.ivaCollected,1);assert.equal(report.summary.grossProfit,7);
+});
