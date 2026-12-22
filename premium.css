@@ -496,3 +496,34 @@ main{margin-left:var(--sidebar-width);width:calc(100% - var(--sidebar-width));ma
 @media(prefers-reduced-motion:reduce){
   #sideNavigation,#sidebarBackdrop{transition:none!important}
 }
+
+
+/* Navegación lateral premium: escritorio y panel móvil */
+.sidebar-toggle{display:none}
+#sideNavigation{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;overflow-y:auto;overflow-x:hidden}
+#sideNavigation .nav{display:flex;align-items:center;gap:11px;width:100%;min-height:44px;padding:11px 14px;text-align:left;white-space:normal;border:1px solid transparent;border-radius:12px;background:transparent;color:#526b83;font-size:13px;font-weight:700}
+#sideNavigation .nav:hover{background:#f2f8fe;border-color:#e1edf7}
+#sideNavigation .nav.active{background:linear-gradient(135deg,#e8f3ff,#d9ebfb);border-color:#c9e0f4;color:#205f91;box-shadow:inset 3px 0 #438ac3}
+@media(min-width:761px){
+  header{position:sticky;top:0;z-index:140;padding-left:260px;padding-right:24px;justify-content:flex-start}
+  header .brand{flex:0 0 auto}
+  header .store-switch-label{margin-left:auto}
+  #sideNavigation{position:fixed;z-index:130;left:0;top:70px;bottom:0;width:244px;height:calc(100dvh - 70px);padding:18px 13px 26px;background:rgba(255,255,255,.98);border-right:1px solid #d8e7f4;border-bottom:0;box-shadow:8px 0 26px #245b8f0a;overscroll-behavior:contain}
+  main{width:calc(100% - 244px);max-width:none;margin:0 0 0 244px;padding:28px clamp(18px,2.5vw,38px) 64px}
+  footer{margin-left:244px}
+  #sidebarBackdrop{display:none!important}
+}
+@media(max-width:760px){
+  .sidebar-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;order:0;min-height:42px;padding:9px 13px;background:#fff;border:1px solid #cfe1f1;color:#245b8f}
+  header{z-index:150}
+  #sideNavigation{position:fixed;z-index:160;top:0;bottom:0;left:0;width:min(86vw,320px);height:100dvh;padding:86px 14px 24px;background:#fff;border:0;border-right:1px solid #d8e7f4;box-shadow:16px 0 42px #173b5a24;transform:translateX(-110%);transition:transform .22s ease;overscroll-behavior:contain}
+  body.sidebar-open #sideNavigation{transform:translateX(0)}
+  #sidebarBackdrop{position:fixed;z-index:155;inset:0;background:rgba(15,39,62,.42);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+  body.sidebar-open #sidebarBackdrop{opacity:1;visibility:visible}
+  main{width:100%;margin:0}
+  footer{margin-left:0}
+  body.sidebar-open{overflow:hidden}
+}
+@media(prefers-reduced-motion:reduce){
+  #sideNavigation,#sidebarBackdrop{transition:none!important}
+}
