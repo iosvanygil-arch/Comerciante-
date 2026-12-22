@@ -23,6 +23,6 @@ if (toggle && navigation) {
     if (event.key === 'Escape') setOpen(false);
   });
   window.addEventListener('resize', () => {
-    if (window.matchMedia('(min-width: 761px)').matches) setOpen(false);
+    if (window.matchMedia('(min-width: 1121px)').matches) setOpen(false);
   });
 }
