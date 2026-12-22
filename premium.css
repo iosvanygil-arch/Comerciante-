@@ -449,3 +449,50 @@ main{margin-left:var(--sidebar-width);width:calc(100% - var(--sidebar-width));ma
  #sideNavigation .nav{min-height:46px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){#sideNavigation{transition:none}}
+
+
+/* Premium navigation: sidebar aligned with the approved E-shopping promotion */
+:root{--premium-sidebar-width:248px;--premium-header-height:76px}
+@media(min-width:761px){
+  header{position:sticky;top:0;z-index:70;min-height:var(--premium-header-height)}
+  #sideNavigation{
+    position:fixed;z-index:50;left:0;top:var(--premium-header-height);bottom:0;
+    width:var(--premium-sidebar-width);display:flex;flex-direction:column;align-items:stretch;
+    flex-wrap:nowrap;gap:5px;overflow-y:auto;overflow-x:hidden;
+    padding:18px 12px 28px;background:#fff;border-right:1px solid #dce8f3;
+    border-bottom:0;box-shadow:8px 0 24px rgba(35,95,147,.045)
+  }
+  #sideNavigation .nav{flex:0 0 auto;width:100%;min-height:44px;text-align:left;
+    white-space:normal;padding:12px 14px;border-radius:12px;font-size:13px}
+  main{margin-left:var(--premium-sidebar-width);max-width:none;width:calc(100% - var(--premium-sidebar-width));
+    padding:28px clamp(18px,3vw,42px) 64px}
+  footer{margin-left:var(--premium-sidebar-width)}
+  #sidebarToggle{display:none}
+}
+#sidebarBackdrop{display:none}
+@media(max-width:760px){
+  header{position:sticky;top:0;z-index:70;min-height:64px}
+  #sidebarToggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;
+    min-height:42px;padding:9px 12px;background:#fff;border:1px solid #cfe2f3;
+    color:#245b8f;border-radius:12px;font-weight:800}
+  #sideNavigation{
+    position:fixed;z-index:61;inset:0 auto 0 0;width:min(84vw,320px);height:100dvh;
+    display:flex;flex-direction:column;align-items:stretch;flex-wrap:nowrap;gap:5px;
+    overflow-y:auto;overflow-x:hidden;padding:78px 13px 24px;
+    background:#fff;border:0;border-right:1px solid #dce8f3;
+    box-shadow:18px 0 44px rgba(19,55,86,.16);
+    transform:translateX(-105%);visibility:hidden;
+    transition:transform .22s ease,visibility .22s ease
+  }
+  #sideNavigation .nav{flex:0 0 auto;width:100%;min-height:45px;text-align:left;
+    white-space:normal;padding:12px 14px;border-radius:12px}
+  body.sidebar-open #sideNavigation{transform:translateX(0);visibility:visible}
+  #sidebarBackdrop{display:block;position:fixed;z-index:60;inset:0;
+    background:rgba(16,43,72,.38);opacity:0;visibility:hidden;transition:opacity .2s ease,visibility .2s ease}
+  body.sidebar-open #sidebarBackdrop{opacity:1;visibility:visible}
+  body.sidebar-open{overflow:hidden}
+  main{margin-left:0;width:100%}
+}
+@media(prefers-reduced-motion:reduce){
+  #sideNavigation,#sidebarBackdrop{transition:none!important}
+}
