@@ -1,15 +1,25 @@
 const toggle = document.getElementById('sidebarToggle');
 const navigation = document.getElementById('sideNavigation');
+
 if (toggle && navigation) {
   const backdrop = document.createElement('div');
   backdrop.id = 'sidebarBackdrop';
   backdrop.setAttribute('aria-hidden', 'true');
   document.body.append(backdrop);
 
+  const desktop = window.matchMedia('(min-width: 900px)');
   const setOpen = (open) => {
-    document.body.classList.toggle('sidebar-open', open);
-    toggle.setAttribute('aria-expanded', String(open));
-    toggle.setAttribute('aria-label', open ? 'Cerrar menú lateral' : 'Abrir menú lateral');
+    const visible = Boolean(open) && !desktop.matches;
+    document.body.classList.toggle('sidebar-open', visible);
+    toggle.setAttribute('aria-expanded', String(visible));
+    toggle.setAttribute('aria-label', visible ? 'Cerrar menú lateral' : 'Abrir menú lateral');
+    backdrop.setAttribute('aria-hidden', String(!visible));
+    if (visible) {
+      const firstItem = navigation.querySelector('button.nav:not([hidden])');
+      firstItem?.focus({ preventScroll: true });
+    } else if (document.activeElement && navigation.contains(document.activeElement)) {
+      toggle.focus({ preventScroll: true });
+    }
   };
 
   toggle.addEventListener('click', () => {
@@ -22,7 +32,5 @@ if (toggle && navigation) {
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') setOpen(false);
   });
-  window.addEventListener('resize', () => {
-    if (window.matchMedia('(min-width: 1121px)').matches) setOpen(false);
-  });
+  desktop.addEventListener('change', () => setOpen(false));
 }
