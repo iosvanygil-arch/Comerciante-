@@ -96,7 +96,7 @@ label{gap:8px;font-size:13px}
 .reportgrid{gap:13px}.metric{padding:17px;border-radius:16px}
 .invoice-row,.expiryrow,.cost-history{border-radius:14px;padding:14px}
 .receipt{background:#fff}
-@media(max-width:760px){
+@media(max-width:1120px){
  header{position:relative;flex-wrap:wrap;gap:8px}nav{position:sticky;top:0}
  main{padding:17px 12px 42px}
  .hero{min-height:205px;padding:23px;border-radius:19px}
@@ -179,7 +179,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 #completeSale{width:100%;min-height:52px;font-size:14px}
 .checkout{background:linear-gradient(180deg,#fff,#f5faff)}
 .receipt{max-width:560px;margin:18px auto}
-@media(min-width:761px){
+@media(min-width:1121px){
   nav{padding-left:max(18px,calc((100% - 1320px)/2));padding-right:max(18px,calc((100% - 1320px)/2))}
 }
 @media(max-width:760px){
