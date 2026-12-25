@@ -60,11 +60,16 @@ export function validateImageFile(file) {
 export async function startCameraScanner(video, onCode, onError = () => {}) {
   const isAndroid = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'android';
   let stopped = false;
+  let controls = null, stream = null, lastCode = '';
   const stopScanner = () => {
     stopped = true;
+    try { controls?.stop?.(); } catch {}
+    controls = null;
     try { video?.pause?.(); } catch {}
     try { video?.srcObject?.getTracks?.().forEach(track => track.stop()); } catch {}
     if (video) video.srcObject = null;
+    try { stream?.getTracks?.().forEach(track => track.stop()); } catch {}
+    stream = null;
   };
 
   if (isAndroid) {
@@ -103,7 +108,6 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
   }
 
   const reader = makeReader();
-  let controls = null, stream = null, lastCode = '';
   try {
     video.setAttribute('playsinline', '');
     video.setAttribute('autoplay', '');
@@ -148,9 +152,6 @@ export async function startCameraScanner(video, onCode, onError = () => {}) {
       : name === 'NotReadableError' ? 'La cámara está ocupada por otra aplicación. Ciérrala y vuelve a intentarlo.'
       : (error?.message || 'No se pudo iniciar el lector de códigos.');
     throw new Error(message);
-  } finally {
-    try { controls?.stop?.(); } catch {}
-    try { stream?.getTracks?.().forEach(track => track.stop()); } catch {}
   }
 }
 
